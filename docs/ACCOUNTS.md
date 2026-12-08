@@ -116,5 +116,9 @@ import("./accounts.mjs").then(async ({ loadRegistry, serviceForHost }) => {
   looks the same as one that has it, until the page comes back a 404.
 - **Whether the page is personalised.** Vote counts, sort orders and recommendations change once
   signed in. A number gathered in `linked` mode is what the account sees.
+- **A title for a page whose body is JSON.** Measured 2026-12-08: `reddit.com/api/me.json` returns
+  `title: null` because the accessibility dump names the root with the payload itself, which the
+  parser cuts at the first quote. The text and the extractor are unaffected, so the session check
+  works; do not read `title` as proof of what loaded on such pages.
 - **What the account is not allowed to touch.** The registry routes reads. It never grants the
   right to open someone's mail, bank or messages because the profile happens to be there.
