@@ -68,6 +68,25 @@ you picked.
 
 ## 4. Install the bridge as a service **[host]**
 
+Two ways, and both are supported. Fill a `.env` and run the installer with no arguments, or
+pass everything on the command line.
+
+**From a filled `.env`** (what most people want):
+
+```bash
+cp .env.example .env
+chmod 600 .env
+$EDITOR .env                       # set BSK_PROXY_TOKEN, BSK_PROXY_BSK, BSK_PROXY_BROWSER
+
+sudo ./install-host-service.sh --dry-run
+sudo ./install-host-service.sh
+```
+
+The installer reads `.env` from its own directory, or from `BSK_ENV_FILE` if you point it
+somewhere else. A value already exported in the shell wins over the file, matching the proxy.
+
+**From the command line:**
+
 ```bash
 sudo BSK_PROXY_TOKEN=$(openssl rand -hex 32) \
      BSK_PROXY_BSK=/full/path/to/bsk \
@@ -83,14 +102,9 @@ The installer:
 - installs and starts `bsk-bridge.service`, then polls `/health` and fails if it never answers
 
 The repository ships `.env.example` with every setting the proxy reads, each one commented and
-empty except the two safe defaults (`127.0.0.1` and `5280`). Copy it to `.env` when installing by
-hand; the installer writes the file itself and takes the token from its own environment.
-
-```bash
-cp .env.example .env
-chmod 600 .env
-# fill BSK_PROXY_TOKEN and BSK_PROXY_BSK, then run the proxy directly with section 5
-```
+empty except the two safe defaults (`127.0.0.1` and `5280`). The installer writes
+`$INSTALL_DIR/.env` itself, carrying over every key you had in your own `.env`, including ones it
+does not handle directly. It does not blank a setting just because the script never reads it.
 
 `BSK_PROXY_BROWSER` in that file is the **instance id**, never the browser name. Leaving it empty
 makes every `open` fail with `requested browser is not connected`, because the proxy then passes
