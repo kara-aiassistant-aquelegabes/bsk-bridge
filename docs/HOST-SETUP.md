@@ -180,7 +180,24 @@ stdout, which is what makes it safe to supervise.
 The process environment wins over `.env`, which wins over the defaults. A `.env` beside
 `bsk-pyproxy.py` is read automatically; point `BSK_ENV_FILE` elsewhere to use another file.
 
-## 7. What a person must do that an agent cannot
+## 7. Known limits
+
+Measured on a real installation, not theory:
+
+- **Calls in a tight sequence fail at random.** Four `open` calls back to back, repeated three
+  times, passed 3/4, 3/4 and 2/4, and the failing case changed each round. The error is
+  `shared page control or observation changed` ("The initial task tab changed; synchronize
+  before acting"). Every case passes on its own, and the same case passes in the next round, so
+  it is a race between consecutive sessions and not a property of any URL. The built-in retry
+  in `openAccount()` does not cover it. Space the calls out, or drive one page per process.
+- **The Google check returns the whole page as the account name.** The shipped pattern
+  `^(.*)$` matches everything, so `account` holds the title, the name and the address
+  concatenated. It proves the session is alive, which is what the check is for; it is not a
+  clean identifier.
+- **A JSON page has no title.** `reddit.com/api/me.json` reports `title: null` because the
+  accessibility dump puts the payload in the root name. Text and extractors are unaffected.
+
+## 8. What a person must do that an agent cannot
 
 Give this list to whoever owns the desktop. It is the same list in
 [AGENT-SETUP.md](AGENT-SETUP.md), from the other side.
