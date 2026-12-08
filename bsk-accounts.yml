@@ -1,0 +1,35 @@
+services:
+  github:
+    # GitHub answers 401 to api.github.com/user without an Authorization header,
+    # even when the browser holds a valid session cookie. The check therefore
+    # reads an HTML page, which is cookie-authenticated.
+    domains: [github.com]
+    mode: escalate
+    check:
+      url: https://github.com/settings/profile
+      logged-out: ["sign in to github"]
+      account: '\(([A-Za-z0-9-]+)\) settings'
+
+  reddit:
+    domains: [reddit.com]
+    mode: escalate
+    check:
+      url: https://www.reddit.com/api/me.json
+      # Blocked and not-logged-in both mean "the anonymous browser is not
+      # good enough here", so both escalate.
+      logged-out: ["blocked by network security", "prove your humanity"]
+      # This JSON nests a subreddit object whose "name" is a ref (t5_...), and it
+      # sits BEFORE the account object. Anchoring on "kind": "t2" alone still
+      # lands in the subreddit, measured 2026-12-08. The account object is the one
+      # holding total_karma, so the extractor starts there. The character class
+      # keeps the search inside that object: a greedy dot would cross into the
+      # subreddit again on a payload whose field order differs.
+      account: 'total_karma"\s*:\s*\d+[^}]*?"name"\s*:\s*"([^"]+)"'
+
+  google:
+    domains: [accounts.google.com, myaccount.google.com]
+    mode: escalate
+    check:
+      url: https://accounts.google.com/
+      logged-out: ["signin/identifier", "fazer login nas contas"]
+      account: '^(.*)$'
