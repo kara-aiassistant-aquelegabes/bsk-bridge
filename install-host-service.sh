@@ -174,19 +174,33 @@ systemctl enable --now "$UNIT_NAME"
 echo "service $UNIT_NAME enabled and started"
 
 # ── verify ────────────────────────────────────────────────────────────────────
+# A wildcard bind has to be probed through loopback, and so does any address this
+# host cannot reach itself: measuring the bind address directly is what produced a
+# ConnectionRefused traceback after a successful install on a host bound to a
+# private overlay address. Try the configured address first, then loopback.
+PROBE_OUT="$(mktemp)"
+trap 'rm -f "$PROBE_OUT"' EXIT
+
 for _ in $(seq 1 20); do
-  if python3 - "$LISTEN_BIND" "$LISTEN_PORT" <<'PY'
-import json, sys, urllib.request
-host, port = sys.argv[1], sys.argv[2]
-if host in ("0.0.0.0", "::"):
-    host = "127.0.0.1"
-with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=2) as r:
-    body = json.load(r)
-    print("health:", body)
-    sys.exit(0 if body.get("status") == "ok" else 1)
+  if python3 - "$LISTEN_BIND" "$LISTEN_PORT" >"$PROBE_OUT" 2>&1 <<'PY'
+import json, sys, urllib.error, urllib.request
+bind, port = sys.argv[1], sys.argv[2]
+candidates = [bind] if bind not in ("0.0.0.0", "::", "") else []
+candidates += ["127.0.0.1", "[::1]"]
+for host in candidates:
+    try:
+        with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=2) as r:
+            body = json.load(r)
+    except (urllib.error.URLError, OSError):
+        continue
+    if body.get("status") == "ok":
+        print("health:", body, "(probed", host + ")")
+        sys.exit(0)
+sys.exit(1)
 PY
   then
     echo "install complete"
+    cat "$PROBE_OUT"
     echo
     echo "Next, on the CALLING side, point your agent at this host:"
     echo "  BSK_BRIDGE_URL=http://<this-host>:$LISTEN_PORT"
@@ -197,4 +211,6 @@ PY
 done
 
 fail "the service started but /health never answered on $LISTEN_BIND:$LISTEN_PORT
+       Last probe output:
+$(cat "$PROBE_OUT")
        Check: journalctl -u $UNIT_NAME -n 50"

@@ -80,20 +80,43 @@ export function parse(body) {
  * caller: a site that answers a bot challenge to an anonymous browser has told
  * you the anonymous browser is not enough, whatever the reason.
  */
+/**
+ * Normalise a check block so the caller never has to know which field style it
+ * came in. The schema spells the list `logged-out` (YAML), accounts.mjs exposes
+ * it as `loggedOut`, and a hand-written block copied from a doc may carry either.
+ * Accept both, and accept a single string as a one-item list: a check that
+ * silently iterates a string compares one character at a time and matches
+ * everything, which is worse than failing.
+ */
+export function normaliseCheck(check) {
+  if (!check) return null;
+  const raw = check.loggedOut ?? check["logged-out"] ?? [];
+  const markers = (Array.isArray(raw) ? raw : [raw])
+    .filter((m) => typeof m === "string")
+    .map((m) => m.toLowerCase())
+    .filter(Boolean);
+  return { url: check.url, markers, account: check.account ?? null };
+}
+
 export function classifyCheck(capture, check) {
-  const hay = `${capture.title ?? ""} ${capture.text ?? ""}`.toLowerCase();
-  for (const marker of check.loggedOut) {
+  const normal = normaliseCheck(check);
+  if (!normal) throw new Error("classifyCheck needs a check block");
+  if (normal.markers.length === 0) {
+    throw new Error("a check block needs at least one logged-out marker");
+  }
+  const hay = `${capture?.title ?? ""} ${capture?.text ?? ""}`.toLowerCase();
+  for (const marker of normal.markers) {
     if (hay.includes(marker)) {
       return marker.includes("block") || marker.includes("prove your humanity") ? "blocked" : "logged-out";
     }
   }
-  if (check.account) {
-    const m = check.account.exec(`${capture.title ?? ""}\n${capture.text ?? ""}`);
+  if (normal.account) {
+    const m = normal.account.exec(`${capture?.title ?? ""}\n${capture?.text ?? ""}`);
     if (m && m[1]) return { status: "logged-in", account: m[1] };
   }
   // No marker fired and no account was extracted: treat it as usable rather than
   // escalating on a page that simply does not print a name.
-  return check.account ? "unknown" : { status: "logged-in", account: null };
+  return normal.account ? "unknown" : { status: "logged-in", account: null };
 }
 
 function bskBrowser() {
