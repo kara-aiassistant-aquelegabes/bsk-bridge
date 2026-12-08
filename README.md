@@ -37,6 +37,9 @@ sudo BSK_PROXY_TOKEN=$(openssl rand -hex 32) \
      ./install-host-service.sh
 ```
 
+`.env.example` lists every setting the proxy reads, each commented, with no value except the two
+safe defaults. To upgrade or remove the service, `./uninstall-host-service.sh --dry-run` first.
+
 On the calling side:
 
 ```bash
