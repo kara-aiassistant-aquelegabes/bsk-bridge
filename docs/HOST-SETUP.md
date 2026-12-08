@@ -99,8 +99,34 @@ A script copied through a Windows filesystem arrives with CRLF line endings, and
 the first line before running any guard inside it. Normalise from outside:
 
 ```bash
-sed -i 's/\r$//' install-host-service.sh bsk-pyproxy.py
+sed -i 's/\r$//' install-host-service.sh uninstall-host-service.sh bsk-pyproxy.py
 ```
+
+## 4b. Upgrade or uninstall **[host]**
+
+The uninstaller removes exactly what the installer created, and nothing else:
+
+```bash
+sudo ./uninstall-host-service.sh --dry-run     # print the plan, change nothing
+sudo ./uninstall-host-service.sh               # stop, disable, remove unit, directory and user
+sudo ./uninstall-host-service.sh --keep-files  # stop and disable, keep the code and the .env
+```
+
+It refuses to run against a directory that does not contain `bsk-pyproxy.py`, and refuses the
+obvious system paths (`/`, `/usr`, `/etc`, `/root`, `/home`, `/var`, `/opt`). That guard exists
+because an uninstaller that trusts a variable is one mistyped path away from deleting a home
+directory.
+
+To upgrade, replace the code without losing the token:
+
+```bash
+sudo ./uninstall-host-service.sh --keep-files
+sudo ./install-host-service.sh --dry-run       # check the inputs are still right
+sudo ./install-host-service.sh                 # reinstalls over the kept .env
+```
+
+The `.env` survives `--keep-files`, so the token does not have to be regenerated and the calling
+side keeps working.
 
 ## 5. Run it without systemd **[host]**
 
