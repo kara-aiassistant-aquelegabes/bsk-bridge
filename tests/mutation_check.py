@@ -27,7 +27,8 @@ def run_suite(proxy_source: str) -> tuple[int, str]:
     shutil.copytree(REPO / "tests", work / "tests")
     # The repository-level tests read these files, so the copy needs them too, or
     # the baseline run fails for a missing doc rather than for the mutation.
-    for name in ("README.md", "LICENSE", ".gitignore", "install-host-service.sh",
+    for name in ("README.md", "LICENSE", ".gitignore", ".env.example",
+                 "install-host-service.sh", "uninstall-host-service.sh",
                  "bsk-client.mjs", "accounts.mjs", "accounts-open.mjs",
                  "bsk-accounts.yml"):
         shutil.copy(REPO / name, work / name)

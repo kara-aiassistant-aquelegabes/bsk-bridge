@@ -82,6 +82,20 @@ The installer:
 - writes `/opt/bsk-bridge/.env` at mode 600 (override the directory with `BSK_INSTALL_DIR`)
 - installs and starts `bsk-bridge.service`, then polls `/health` and fails if it never answers
 
+The repository ships `.env.example` with every setting the proxy reads, each one commented and
+empty except the two safe defaults (`127.0.0.1` and `5280`). Copy it to `.env` when installing by
+hand; the installer writes the file itself and takes the token from its own environment.
+
+```bash
+cp .env.example .env
+chmod 600 .env
+# fill BSK_PROXY_TOKEN and BSK_PROXY_BSK, then run the proxy directly with section 5
+```
+
+`BSK_PROXY_BROWSER` in that file is the **instance id**, never the browser name. Leaving it empty
+makes every `open` fail with `requested browser is not connected`, because the proxy then passes
+no selector at all and `bsk` refuses the default it would guess.
+
 Check it afterwards:
 
 ```bash
