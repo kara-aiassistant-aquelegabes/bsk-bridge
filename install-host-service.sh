@@ -33,19 +33,56 @@ done
 UNIT_NAME="bsk-bridge"
 INSTALL_DIR="${BSK_INSTALL_DIR:-/opt/bsk-bridge}"
 SERVICE_USER="${BSK_SERVICE_USER:-bsk-bridge}"
-LISTEN_PORT="${BSK_PROXY_PORT:-5280}"
-LISTEN_BIND="${BSK_PROXY_BIND:-127.0.0.1}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
+# ── configuration source ──────────────────────────────────────────────────────
+# The settings may come from an exported variable or from a .env file, so the
+# operator can fill one file and run the installer without repeating every value
+# on the command line. Precedence matches the proxy: the environment wins over
+# the file, which wins over the default.
+#
+# A file is read only when it exists, and a value already exported is never
+# overwritten.
+ENV_FILE="${BSK_ENV_FILE:-$SRC_DIR/.env}"
+load_env_file() {
+  [ -f "$1" ] || return 0
+  local line key value
+  while IFS= read -r line || [ -n "$line" ]; do
+    # A copy that came through Windows carries CRLF; strip it per line.
+    line="${line%$'\r'}"
+    case "$line" in ''|'#'*) continue ;; esac
+    case "$line" in *=*) ;; *) continue ;; esac
+    key="${line%%=*}"
+    value="${line#*=}"
+    key="$(printf '%s' "$key" | tr -d '[:space:]')"
+    case "$key" in ''|*[!A-Za-z0-9_]*) continue ;; esac
+    # Strip one layer of surrounding quotes.
+    case "$value" in
+      \"*\") value="${value#\"}"; value="${value%\"}" ;;
+      \'*\') value="${value#\'}"; value="${value%\'}" ;;
+    esac
+    # An exported value wins.
+    if [ -z "$(eval "printf '%s' \"\${$key:-}\"")" ]; then
+      export "$key=$value"
+    fi
+  done < "$1"
+}
+load_env_file "$ENV_FILE"
+
+LISTEN_PORT="${BSK_PROXY_PORT:-5280}"
+LISTEN_BIND="${BSK_PROXY_BIND:-127.0.0.1}"
+
 # ── preconditions ─────────────────────────────────────────────────────────────
 if [ -z "${BSK_PROXY_TOKEN:-}" ] || [ "${#BSK_PROXY_TOKEN}" -lt 16 ]; then
   fail "BSK_PROXY_TOKEN is required: at least 16 characters of [A-Za-z0-9_-].
+       Set it in $ENV_FILE, or export it.
        Generate one with: openssl rand -hex 32"
 fi
 if [ -z "${BSK_PROXY_BSK:-}" ]; then
   fail "BSK_PROXY_BSK is required: the absolute path to the bsk binary.
+       Set it in $ENV_FILE, or export it.
        Find it with: command -v bsk   (or the full .exe path on Windows/WSL)"
 fi
 if [ ! -x "$BSK_PROXY_BSK" ]; then
@@ -77,13 +114,34 @@ install -d -m 0755 "$INSTALL_DIR"
 install -m 0755 "$SRC_DIR/bsk-pyproxy.py" "$INSTALL_DIR/bsk-pyproxy.py"
 
 umask 077
-cat > "$INSTALL_DIR/.env" <<EOF
-BSK_PROXY_TOKEN=$BSK_PROXY_TOKEN
-BSK_PROXY_PORT=$LISTEN_PORT
-BSK_PROXY_BIND=$LISTEN_BIND
-BSK_PROXY_BSK=$BSK_PROXY_BSK
-EOF
-chmod 600 "$INSTALL_DIR/.env"
+
+# The installed .env is the source of truth for the service, so every setting the
+# operator put in theirs is carried over, not just the four this script knows.
+# Overwriting the file with a fixed list is what silently dropped
+# BSK_PROXY_BROWSER and BSK_LOG_FILE on an upgrade.
+INSTALLED_ENV="$INSTALL_DIR/.env"
+EMIT_KEYS="BSK_PROXY_TOKEN BSK_PROXY_BSK BSK_PROXY_BIND BSK_PROXY_PORT BSK_PROXY_HOME BSK_LOG_FILE BSK_PROXY_BROWSER"
+
+: > "$INSTALLED_ENV"
+for key in $EMIT_KEYS; do
+  value="$(eval "printf '%s' \"\${$key:-}\"")"
+  [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$INSTALLED_ENV"
+done
+
+# Anything else the operator had in the source .env is preserved verbatim.
+if [ -f "$ENV_FILE" ] && [ "$ENV_FILE" != "$INSTALLED_ENV" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    case "$line" in ''|'#'*) continue ;; esac
+    case "$line" in *=*) ;; *) continue ;; esac
+    key="${line%%=*}"
+    key="$(printf '%s' "$key" | tr -d '[:space:]')"
+    case " $EMIT_KEYS " in *" $key "*) continue ;; esac
+    printf '%s\n' "$line" >> "$INSTALLED_ENV"
+  done < "$ENV_FILE"
+fi
+
+chmod 600 "$INSTALLED_ENV"
 
 # The audit log lives beside the code, so the service user must own both.
 chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR"
