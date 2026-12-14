@@ -38,6 +38,13 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "close session",
   "click",
   "fill",
+  "read",
+  "extract discover",
+  "extract table",
+  "debug start",
+  "debug requests",
+  "debug request",
+  "debug stop",
 ]);
 
 function bridgeUrl() {

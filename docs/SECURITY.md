@@ -15,6 +15,14 @@ Two walls stand between a caller and an arbitrary command:
 1. **A fixed allowlist.** `ALLOWED_COMMANDS` in `bsk-pyproxy.py` maps each permitted command to a
    builder that validates its arguments and returns an argv array. A command not in that dict is
    answered 400 before any process exists. Arguments are never passed through a shell.
+
+   There is no shell, so the remaining way a value can change the meaning of a command is to be
+   parsed as an option. Three rules close it: a session id must match
+   `^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$`; a value sent as its own argv element is refused when it
+   starts with `-`; and a JSON payload is parsed and re-serialised before it reaches the child.
+   `extract` is exposed for standard output only, because its CSV form writes a file on the host
+   running the browser, which the caller cannot read.
+
 2. **A client-side list.** `ALLOWED_COMMANDS` in `bsk-client.mjs` refuses the same names before
    the request leaves the calling process. It is a second wall, not a replacement for the first.
 
