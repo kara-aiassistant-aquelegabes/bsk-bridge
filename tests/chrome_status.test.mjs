@@ -18,6 +18,9 @@ test("the skill script exists where this test expects it", { skip: !existsSync(S
 
 const SRC = existsSync(SKILL_SCRIPT) ? readFileSync(SKILL_SCRIPT, "utf8") : "";
 
+/** The assertions below read the skill script; skip them on a runner without it. */
+const skipWithoutScript = !existsSync(SKILL_SCRIPT);
+
 /** The exact expression chrome.mjs uses to count connected browsers. */
 function connectedFrom(statusStdout) {
   return Number(/browsers connected\s+(\d+)/.exec(statusStdout)?.[1] ?? 0);
@@ -31,19 +34,19 @@ test("the count parses the real output, with its two spaces", () => {
   assert.equal(connectedFrom(STATUS_WITH_NONE), 0);
 });
 
-test("the script counts with that same pattern", () => {
+test("the script counts with that same pattern", { skip: skipWithoutScript }, () => {
   assert.match(SRC, /\/browsers connected\\s\+\(\\d\+\)\//);
 });
 
-test("the script treats a reachable bridge with no browser as not ready", () => {
+test("the script treats a reachable bridge with no browser as not ready", { skip: skipWithoutScript }, () => {
   assert.match(SRC, /process\.exit\(payload\.ok && connected > 0 \? 0 : 1\)/);
 });
 
-test("the script tells the human what to open", () => {
+test("the script tells the human what to open", { skip: skipWithoutScript }, () => {
   assert.match(SRC, /WAITING ON A HUMAN/);
   assert.match(SRC, /Opening it is a human step/);
 });
 
-test("the waiting message names the instance id check", () => {
+test("the waiting message names the instance id check", { skip: skipWithoutScript }, () => {
   assert.match(SRC, /BSK_BROWSER_INSTANCE/);
 });
