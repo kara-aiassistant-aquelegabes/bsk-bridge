@@ -60,6 +60,35 @@ test("a failed bsk call returns ok:false instead of throwing", async () => {
   assert.match(out.error, /CDP/);
 });
 
+test("failure reads bsk's JSON error from stdout", () => {
+  const info = client.failure({
+    ok: false,
+    stdout: JSON.stringify({
+      code: "dialog_pending",
+      message: "needs a decision",
+      hint: "decide the dialog",
+      data: { effect_state: "unknown", dispatched: false, operation_id: "op-1" },
+    }),
+  });
+  assert.equal(info.code, "dialog_pending");
+  assert.equal(info.message, "needs a decision");
+  assert.equal(info.hint, "decide the dialog");
+  assert.equal(info.details.operation_id, "op-1");
+  assert.equal(info.effectState, "unknown");
+  assert.equal(info.dispatched, false);
+  assert.equal(client.failure({ ok: true, stdout: "" }), null);
+});
+
+test("failure accepts the proxy's structured error fields", () => {
+  const info = client.failure({
+    ok: false,
+    errorCode: "bsk_unavailable",
+    error: "bsk executable not found",
+  });
+  assert.equal(info.code, "bsk_unavailable");
+  assert.equal(info.message, "bsk executable not found");
+});
+
 test("a missing endpoint fails loudly instead of defaulting to a host", async () => {
   const saved = process.env.BSK_BRIDGE_URL;
   delete process.env.BSK_BRIDGE_URL;
@@ -80,4 +109,25 @@ test("the allowed command list matches the proxy allowlist", async () => {
   const block = src.slice(src.indexOf("ALLOWED_COMMANDS = {"), src.indexOf("\n}", src.indexOf("ALLOWED_COMMANDS = {")));
   const proxyCommands = [...block.matchAll(/^\s{4}"([^"]+)":/gm)].map((m) => m[1]).sort();
   assert.deepEqual([...client.ALLOWED_COMMANDS].sort(), proxyCommands);
+});
+
+test("the CLI accepts a command made of more than one word", async () => {
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  const { fileURLToPath } = await import("node:url");
+  const run = promisify(execFile);
+  const { stdout } = await run(
+    process.execPath,
+    ["bsk-client.mjs", "session", "list"],
+    {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      env: {
+        ...process.env,
+        BSK_BRIDGE_URL: bridge.url,
+        BSK_BRIDGE_TOKEN: "t".repeat(24),
+      },
+    },
+  );
+  assert.equal(JSON.parse(stdout).ok, true);
+  assert.equal(bridge.calls.at(-1).body.command, "session list");
 });

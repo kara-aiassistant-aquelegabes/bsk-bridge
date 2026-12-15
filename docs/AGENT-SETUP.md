@@ -48,12 +48,14 @@ request leaves your process.
 ## 3. Find the browser instance id **[agent]**
 
 ```bash
-node bsk-client.mjs browsers
-export BSK_BROWSER_INSTANCE=<INSTANCE column>
+node bsk-client.mjs browsers json=1
+export BSK_BROWSER_INSTANCE=<instance_id from the browsers reply>
 ```
 
 Done when the instance id is set. The browser name will not work: the CLI refuses
 `--browser chrome` even while it prints that name. Every call that opens a page needs this id.
+`--browser` accepts an instance id or a unique label, never a browser name. With more than one
+connected browser, choose the instance explicitly instead of taking the first row.
 
 ## 4. Write the accounts file **[agent]**
 
@@ -103,6 +105,30 @@ signed in on the host.
 If it says `escalation did not help`, the account is not signed in on that profile. That is a
 **[human only]** fix.
 
+## Dialog, reference and recovery flows **[agent]**
+
+When an action answers `errorCode: dialog_pending`, do not repeat the action. Read the pending
+dialog with `dialog status sessionId=<id>`, decide with `dialog accept` or `dialog dismiss`
+including `dialogId`, then fetch the original result with `operation await operationId=<id>`.
+The dialog ids and operation id come from the reply; `dialog accept` also takes `text=` for a
+prompt. `operation cancel` cancels an outstanding operation. A second refusal carries
+`dispatched: false`, which means the new action did not run.
+
+To click or fill by the reference from the latest observation, run `sync` first and pass `ref`
+such as `@e12` with `contextId` from the sync reply. A reference is tied to the document; after
+navigation or a replaced page, sync again and use the new reference. `selector` and `ref` are
+mutually exclusive.
+
+For a stuck automation session, inspect `session list json=1` and `tabs sessionId=<id> json=1`,
+then close only the caller's scope with `close scope=<scope>`. `close --all` is not exposed. User
+tabs are not closed by a session stop.
+
+`debug requests` accepts `method`, `resourceType`, `status`, `state`, `kind`, `url` (a
+case-sensitive substring, not a regex), `fields`, `limit`, `budget` and `since`. `debug request`
+accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` and `pointer`.
+Credential headers and secret URL parameters are redacted by BrowserSkill before retention; the
+bridge does not redact a second time and does not log child output.
+
 ## 7. Report back **[agent]**
 
 Tell the user, in this shape:
@@ -133,3 +159,6 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `The bsk daemon is not reachable` | Daemon stopped, or never started outside the sandbox | human |
 | `escalation did not help` | Not signed in on the profile for that service | human |
 | `account pattern does not compile` | Broken regex in `bsk-accounts.yml` | agent |
+| `dialog_pending` | A native dialog is waiting for an explicit decision | agent |
+| `ref` rejected after navigation | The reference belongs to a replaced document | agent (sync and observe again) |
+| `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |

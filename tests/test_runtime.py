@@ -1,5 +1,6 @@
 """Tests for how the proxy reports a bsk failure, driven by a fake binary."""
 
+import json
 import os
 import stat
 import subprocess
@@ -74,6 +75,81 @@ class DaemonDiagnosisTest(unittest.TestCase):
             self.assertEqual(code, 400)
             self.assertIn("unknown command", body["error"])
             self.assertFalse(marker.exists(), "the fake binary ran for a refused command")
+
+
+class StructuredReplyTest(unittest.TestCase):
+    def test_a_bsk_json_error_is_passed_through_with_its_fields(self):
+        fake = make_fake(
+            "#!/bin/sh\n"
+            "printf '%s\\n' '{\"code\":\"dialog_pending\",\"message\":\"needs decision\","
+            "\"hint\":\"decide the dialog\",\"exit_code\":6,\"data\":{\"effect_state\":"
+            "\"unknown\",\"dispatched\":false,\"operation_id\":\"op-1\"}}'\n"
+            "exit 6\n"
+        )
+        with ProxyServer({"BSK_PROXY_TOKEN": "t" * 24}, fake_bsk=fake) as srv:
+            code, body = srv.post_json({"command": "sync", "sessionId": "s1"})
+            self.assertEqual(code, 200)
+            self.assertFalse(body["ok"])
+            self.assertEqual(body["errorCode"], "dialog_pending")
+            self.assertEqual(body["message"], "needs decision")
+            self.assertEqual(body["hint"], "decide the dialog")
+            self.assertEqual(body["details"]["operation_id"], "op-1")
+            self.assertEqual(body["effectState"], "unknown")
+            self.assertIs(body["dispatched"], False)
+            self.assertEqual(body["bskError"]["exit_code"], 6)
+            self.assertTrue(body["requestId"])
+            self.assertIn("dialog_pending", body["stdout"])
+
+    def test_request_id_and_target_are_audited_without_payload(self):
+        log_dir = Path(tempfile.mkdtemp())
+        log_file = log_dir / "audit.log"
+        fake = make_fake(
+            "#!/bin/sh\n"
+            "printf '%s\\n' '{\"session_id\":\"s1\",\"dialog\":{\"id\":\"d1\"}}'\n"
+            "exit 0\n"
+        )
+        env = {"BSK_PROXY_TOKEN": "t" * 24, "BSK_LOG_FILE": str(log_file)}
+        with ProxyServer(env, fake_bsk=fake) as srv:
+            _, body = srv.post_json(
+                {
+                    "command": "dialog accept",
+                    "sessionId": "s1",
+                    "dialogId": "d1",
+                    "text": "private prompt text",
+                }
+            )
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["requestId"])
+        entry = json.loads(log_file.read_text().strip().splitlines()[-1].split(" ", 1)[1])
+        self.assertEqual(entry["requestId"], body["requestId"])
+        self.assertEqual(entry["command"], "dialog accept")
+        self.assertEqual(entry["targetId"], "d1")
+        self.assertTrue(entry["ok"])
+        self.assertNotIn("private prompt text", log_file.read_text())
+        self.assertNotIn('"dialog"', log_file.read_text())
+
+    def test_proxy_level_errors_carry_a_code_and_request_id(self):
+        with ProxyServer({"BSK_PROXY_TOKEN": "t" * 24}) as srv:
+            code, body = srv.post_json({"command": "not allowed"})
+            self.assertEqual(code, 400)
+            self.assertEqual(body["errorCode"], "invalid_request")
+            self.assertTrue(body["requestId"])
+            code, body = srv.post_json({"command": "status"}, token="x" * 24)
+            self.assertEqual(code, 401)
+            self.assertEqual(body["errorCode"], "auth_failed")
+            self.assertTrue(body["requestId"])
+
+    def test_output_is_capped_and_marked_when_it_exceeds_the_limit(self):
+        fake = make_fake(
+            "#!/bin/sh\n"
+            "python3 -c 'print(\"x\" * 5000000)'\n"
+            "exit 0\n"
+        )
+        with ProxyServer({"BSK_PROXY_TOKEN": "t" * 24}, fake_bsk=fake) as srv:
+            _, body = srv.post_json({"command": "status"})
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["stdoutTruncated"])
+            self.assertLessEqual(len(body["stdout"]), 4 * 1024 * 1024)
 
 
 if __name__ == "__main__":
