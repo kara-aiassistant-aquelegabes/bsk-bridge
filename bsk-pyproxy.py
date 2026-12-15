@@ -109,6 +109,71 @@ def _sess(body, base):
     return args
 
 
+SESSION_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$")
+
+# Parts `bsk debug request` accepts, as its own documentation lists them.
+DEBUG_PARTS = ("request", "response", "headers", "timing")
+
+
+def _sid(body):
+    """A validated session id: it must never be readable as a flag."""
+    value = body.get("sessionId")
+    if not value:
+        raise BadRequest("'sessionId' is required")
+    text = str(value)
+    if not SESSION_RE.match(text):
+        raise BadRequest(f"invalid sessionId: {value!r}")
+    return text
+
+
+def _flagless(body, field, required=True, limit=2048):
+    """A value passed as its own argv element, so a leading dash is refused.
+
+    There is no shell in the child call, so the only way a value can change the
+    meaning of the command is by being parsed as an option. Rejecting a leading
+    '-' closes that, and the length cap keeps one request from building an
+    argument the child cannot read.
+    """
+    value = body.get(field)
+    if value is None or value == "":
+        if required:
+            raise BadRequest(f"'{field}' is required")
+        return None
+    text = str(value)
+    if text.startswith("-"):
+        raise BadRequest(f"'{field}' must not start with '-'")
+    if len(text) > limit:
+        raise BadRequest(f"'{field}' is longer than {limit} characters")
+    return text
+
+
+def _json_arg(body, field):
+    """A JSON payload re-serialised as one compact argument.
+
+    Accepts a decoded value or its JSON text. Either way the child receives
+    valid JSON and nothing that parses as a flag.
+    """
+    if field not in body or body[field] is None:
+        return None
+    value = body[field]
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise BadRequest(f"'{field}' is not valid JSON: {exc}")
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def _bounded_int(body, field, low, high):
+    try:
+        value = int(body[field])
+    except (TypeError, ValueError):
+        raise BadRequest(f"'{field}' must be an integer")
+    if value < low or value > high:
+        raise BadRequest(f"'{field}' must be between {low} and {high}")
+    return value
+
+
 def _open(body):
     if not body.get("url"):
         raise BadRequest("'url' is required")
@@ -121,6 +186,10 @@ def _open(body):
         args = ["--scope", str(body["scope"])] + args
     if body.get("browser"):
         args += ["--browser", str(body["browser"])]
+    if body.get("json"):
+        args.append("--json")
+    if body.get("compact"):
+        args.append("--compact")
     return args
 
 
@@ -143,6 +212,8 @@ def _sync(body):
         args += ["--session", str(body["sessionId"])]
     if body.get("strict"):
         args += ["--policy", "strict"]
+    if body.get("compact"):
+        args.append("--compact")
     return args
 
 
@@ -171,6 +242,76 @@ def _fill(body):
     ]
 
 
+def _read(body):
+    args = ["read", "--session", _sid(body)]
+    selector = _flagless(body, "selector", required=False)
+    ref = _flagless(body, "ref", required=False)
+    if selector and ref:
+        raise BadRequest("pass 'selector' or 'ref', not both")
+    if selector:
+        args += ["--selector", selector]
+    if ref:
+        args += ["--ref", ref]
+    fields = _json_arg(body, "fields")
+    if fields is not None:
+        args += ["--fields-json", fields]
+    if body.get("maxBytes") is not None:
+        args += ["--max-bytes", str(_bounded_int(body, "maxBytes", 1, 1048576))]
+    return args
+
+
+def _extract_discover(body):
+    return ["extract", "discover", "--session", _sid(body)]
+
+
+def _extract_table(body):
+    args = ["extract", "table", "--session", _sid(body)]
+    selector = _flagless(body, "selector", required=False)
+    target = _flagless(body, "target", required=False)
+    if bool(selector) == bool(target):
+        raise BadRequest("pass exactly one of 'selector' or 'target'")
+    args += ["--selector", selector] if selector else ["--target", target]
+    # CSV output writes a file beside the browser daemon, on the host's disk,
+    # which the caller cannot read. Only the stdout form is exposed.
+    if str(body.get("format") or "json").lower() != "json":
+        raise BadRequest("'format' must be 'json': csv writes on the browser host")
+    args += ["--format", "json"]
+    if body.get("maxRows") is not None:
+        args += ["--max-rows", str(_bounded_int(body, "maxRows", 1, 5000))]
+    return args
+
+
+def _debug_start(body):
+    return ["debug", "start", "--session", _sid(body), "--name", _flagless(body, "name")]
+
+
+def _debug_requests(body):
+    args = ["debug", "requests", "--session", _sid(body)]
+    kind = _flagless(body, "kind", required=False)
+    url = _flagless(body, "url", required=False)
+    if kind:
+        args += ["--kind", kind]
+    if url:
+        args += ["--url", url]
+    return args
+
+
+def _debug_request(body):
+    request_id = _flagless(body, "requestId")
+    part = str(body.get("part") or "response").lower()
+    if part not in DEBUG_PARTS:
+        raise BadRequest(f"'part' must be one of {', '.join(DEBUG_PARTS)}")
+    args = ["debug", "request", request_id, "--session", _sid(body), "--part", part]
+    pointer = _flagless(body, "pointer", required=False)
+    if pointer:
+        args += ["--pointer", pointer]
+    return args
+
+
+def _debug_stop(body):
+    return ["debug", "stop", "--session", _sid(body)]
+
+
 # The security boundary of this program. A command missing here is refused
 # before any process is created, whatever the caller asks for.
 ALLOWED_COMMANDS = {
@@ -192,6 +333,13 @@ ALLOWED_COMMANDS = {
     "close session": lambda b: _need(b, "sessionId", ["close", "--session", str(b.get("sessionId", ""))]),
     "click": _click,
     "fill": _fill,
+    "read": _read,
+    "extract discover": _extract_discover,
+    "extract table": _extract_table,
+    "debug start": _debug_start,
+    "debug requests": _debug_requests,
+    "debug request": _debug_request,
+    "debug stop": _debug_stop,
 }
 
 _active = 0
