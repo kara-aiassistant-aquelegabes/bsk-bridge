@@ -23,6 +23,13 @@ Two walls stand between a caller and an arbitrary command:
    `extract` is exposed for standard output only, because its CSV form writes a file on the host
    running the browser, which the caller cannot read.
 
+   The same rules cover the dialog and operation commands. A dialog id, operation id and session
+   id are validated before the child starts; the prompt text may be empty, and a value that reads
+   as a flag is refused. `dialog accept` and `dialog dismiss` are explicit calls: the bridge never
+   answers a native dialog on its own, and `operation await` retrieves the original result without
+   repeating the action. New commands do not accept an output path or any option that writes on
+   the browser host.
+
 2. **A client-side list.** `ALLOWED_COMMANDS` in `bsk-client.mjs` refuses the same names before
    the request leaves the calling process. It is a second wall, not a replacement for the first.
 
@@ -60,7 +67,11 @@ beyond the host would be a decision made in secret on somebody's laptop.
 - Its `.env` holds the token and the path to `bsk`. The installer writes it at mode 600, owned by
   the service user.
 - The audit log, when `BSK_LOG_FILE` is set, records one line per call: the command name, whether
-  it succeeded and how long it took. It records no URLs, no page text and no token.
+  it succeeded, how long it took, a `requestId` and the error code when there is one. For dialog
+  and operation calls it also records the target id, never the prompt text. It records no URLs,
+  no page text, no child output and no token.
+- Child output is capped at 4 MiB for stdout and 64 KiB for stderr. A capped field is marked
+  `stdoutTruncated` or `stderrTruncated` and is not interpreted as JSON.
 
 ## What an escalation costs
 
