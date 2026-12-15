@@ -39,7 +39,7 @@ test("the script counts with that same pattern", { skip: skipWithoutScript }, ()
 });
 
 test("the script treats a reachable bridge with no browser as not ready", { skip: skipWithoutScript }, () => {
-  assert.match(SRC, /process\.exit\(payload\.ok && connected > 0 \? 0 : 1\)/);
+  assert.match(SRC, /const ready = payload\.ok && connected > 0 && !resolved\.candidates;\s*process\.exit\(ready \? 0 : 1\)/);
 });
 
 test("the script tells the human what to open", { skip: skipWithoutScript }, () => {
@@ -49,4 +49,10 @@ test("the script tells the human what to open", { skip: skipWithoutScript }, () 
 
 test("the waiting message names the instance id check", { skip: skipWithoutScript }, () => {
   assert.match(SRC, /BSK_BROWSER_INSTANCE/);
+});
+
+test("the script fails on multiple browsers instead of taking the first", { skip: skipWithoutScript }, () => {
+  assert.match(SRC, /found\.length > 1/);
+  assert.match(SRC, /more than one browser connected/);
+  assert.doesNotMatch(SRC, /first of \$\{found\.length\}/);
 });

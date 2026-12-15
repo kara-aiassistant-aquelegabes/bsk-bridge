@@ -41,6 +41,11 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "read",
   "extract discover",
   "extract table",
+  "dialog status",
+  "dialog accept",
+  "dialog dismiss",
+  "operation await",
+  "operation cancel",
   "debug start",
   "debug requests",
   "debug request",
@@ -96,6 +101,64 @@ export async function exec(command, extra = {}) {
   return reply;
 }
 
+/**
+ * Read the structured error bsk emits when a command was called with --json.
+ *
+ * The proxy passes bskError through when it can parse stdout, and keeps the
+ * raw stdout for older proxies and for callers that parse it themselves.
+ */
+export function bskError(reply) {
+  if (!reply || typeof reply !== "object") return null;
+  if (reply.bskError && typeof reply.bskError === "object") return reply.bskError;
+  if (typeof reply.stdout === "string") {
+    try {
+      const parsed = JSON.parse(reply.stdout);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        typeof parsed.code === "string" &&
+        typeof parsed.message === "string"
+      ) {
+        return parsed;
+      }
+    } catch {
+      // Human text is not a structured error.
+    }
+  }
+  return null;
+}
+
+/**
+ * Normalise a failed reply into the fields a caller decides on.
+ *
+ * Returns null for a successful reply. effect_state and dispatched are
+ * preserved when present: an action whose effect is unknown must not be
+ * repeated just because the transport captured it.
+ */
+export function failure(reply) {
+  if (!reply || reply.ok) return null;
+  const parsed = bskError(reply);
+  if (!parsed) {
+    return {
+      code: reply.errorCode ?? null,
+      message: reply.message ?? reply.error ?? null,
+      hint: reply.hint ?? null,
+      details: reply.details ?? null,
+      effectState: reply.effectState ?? null,
+      dispatched: reply.dispatched ?? null,
+    };
+  }
+  const data = parsed.data && typeof parsed.data === "object" ? parsed.data : null;
+  return {
+    code: parsed.code,
+    message: parsed.message,
+    hint: parsed.hint ?? reply.hint ?? null,
+    details: parsed.data ?? reply.details ?? null,
+    effectState: reply.effectState ?? data?.effect_state ?? null,
+    dispatched: reply.dispatched ?? data?.dispatched ?? null,
+  };
+}
+
 /** GET /health: reachability without spending a bsk call. */
 export async function health() {
   const resp = await fetch(`${bridgeUrl()}/health`, { headers: { Connection: "close" } });
@@ -106,13 +169,18 @@ const invokedDirectly =
   process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
 
 if (invokedDirectly) {
-  const [command, ...rest] = process.argv.slice(2);
-  if (!command || command === "--help" || command === "-h") {
+  const tokens = process.argv.slice(2);
+  if (!tokens.length || tokens[0] === "--help" || tokens[0] === "-h") {
     console.log("usage: node bsk-client.mjs <command> [key=value ...]");
     console.log("commands: " + ALLOWED_COMMANDS.join(", "));
     console.log("env: BSK_BRIDGE_URL (required), BSK_BRIDGE_TOKEN or BSK_TOKEN_FILE");
-    process.exit(command ? 0 : 2);
+    process.exit(tokens.length ? 0 : 2);
   }
+  // A command name is one or more words without '='; everything after the
+  // first key=value pair is an argument, so `session list json=1` works.
+  const split = tokens.findIndex((token) => token.includes("="));
+  const command = tokens.slice(0, split === -1 ? tokens.length : split).join(" ");
+  const rest = split === -1 ? [] : tokens.slice(split);
   const extra = {};
   for (const pair of rest) {
     const at = pair.indexOf("=");

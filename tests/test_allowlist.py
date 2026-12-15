@@ -186,6 +186,237 @@ class AllowlistTest(unittest.TestCase):
             ["debug", "requests", "--session", "s1", "--url", "/api/"],
         )
 
+    # ------------------------------------------------- refs, contexts, dialogs
+
+    def test_click_accepts_a_reference_instead_of_a_selector(self):
+        self.assertEqual(
+            proxy.build_argv("click", {"sessionId": "s1", "ref": "@e7"}),
+            ["click", "--session", "s1", "--ref", "@e7"],
+        )
+        self.assertEqual(
+            proxy.build_argv("click", {"sessionId": "s1", "ref": "e7"}),
+            ["click", "--session", "s1", "--ref", "e7"],
+        )
+
+    def test_click_requires_exactly_one_target(self):
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("click", {"sessionId": "s1", "selector": "#a", "ref": "@e1"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("click", {"sessionId": "s1", "ref": "#not-a-ref"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("click", {"sessionId": "s1", "ref": "--ref"})
+
+    def test_fill_accepts_a_reference(self):
+        self.assertEqual(
+            proxy.build_argv("fill", {"sessionId": "s1", "ref": "@e2", "value": "ok"}),
+            ["fill", "--session", "s1", "--ref", "@e2", "--value", "ok"],
+        )
+
+    def test_click_and_fill_forward_context_expectations_and_json(self):
+        argv = proxy.build_argv(
+            "click",
+            {
+                "sessionId": "s1",
+                "ref": "@e3",
+                "contextId": "ctx-1",
+                "expect": [{"target": "#price", "field": "text", "equals": "$10"}],
+                "json": 1,
+            },
+        )
+        self.assertEqual(
+            argv,
+            [
+                "click", "--session", "s1", "--ref", "@e3",
+                "--context", "ctx-1",
+                "--expect", '[{"target":"#price","field":"text","equals":"$10"}]',
+                "--json",
+            ],
+        )
+        fill = proxy.build_argv(
+            "fill",
+            {"sessionId": "s1", "selector": "#name", "value": "x", "contextId": "ctx-1"},
+        )
+        self.assertEqual(
+            fill,
+            ["fill", "--session", "s1", "--selector", "#name", "--value", "x",
+             "--context", "ctx-1"],
+        )
+
+    def test_read_accepts_bounds_and_context(self):
+        argv = proxy.build_argv(
+            "read",
+            {"sessionId": "s1", "selector": ".row", "maxNodes": 50, "timeoutMs": 500,
+             "contextId": "ctx-1"},
+        )
+        self.assertEqual(
+            argv,
+            ["read", "--session", "s1", "--selector", ".row",
+             "--max-nodes", "50", "--timeout-ms", "500", "--context", "ctx-1"],
+        )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("read", {"sessionId": "s1", "maxNodes": 0})
+
+    def test_dialog_commands_build_the_expected_argv(self):
+        self.assertEqual(
+            proxy.build_argv("dialog status", {"sessionId": "s1"}),
+            ["dialog", "status", "--session", "s1", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv("dialog accept", {"sessionId": "s1", "dialogId": "d1"}),
+            ["dialog", "accept", "d1", "--session", "s1", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv(
+                "dialog accept", {"sessionId": "s1", "dialogId": "d1", "text": ""}
+            ),
+            ["dialog", "accept", "d1", "--session", "s1", "--text", "", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv(
+                "dialog dismiss", {"sessionId": "s1", "dialogId": "d1"}
+            ),
+            ["dialog", "dismiss", "d1", "--session", "s1", "--json"],
+        )
+
+    def test_operation_commands_build_the_expected_argv(self):
+        self.assertEqual(
+            proxy.build_argv("operation await", {"sessionId": "s1", "operationId": "op-1"}),
+            ["operation", "await", "op-1", "--session", "s1", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv(
+                "operation await",
+                {"sessionId": "s1", "operationId": "op-1", "waitMs": 5000},
+            ),
+            ["operation", "await", "op-1", "--session", "s1",
+             "--wait-ms", "5000", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv(
+                "operation cancel", {"sessionId": "s1", "operationId": "op-1"}
+            ),
+            ["operation", "cancel", "op-1", "--session", "s1", "--json"],
+        )
+        for bad in (-1, 60001, "soon"):
+            with self.assertRaises(proxy.BadRequest):
+                proxy.build_argv(
+                    "operation await",
+                    {"sessionId": "s1", "operationId": "op-1", "waitMs": bad},
+                )
+
+    def test_dialog_and_operation_ids_are_validated(self):
+        for command, field in (
+            ("dialog accept", "dialogId"),
+            ("dialog dismiss", "dialogId"),
+            ("operation await", "operationId"),
+            ("operation cancel", "operationId"),
+        ):
+            with self.assertRaises(proxy.BadRequest):
+                proxy.build_argv(command, {"sessionId": "s1", field: "-x"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv(
+                "dialog accept", {"sessionId": "s1", "dialogId": "d1", "text": "--x"}
+            )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("dialog status", {"sessionId": "-sessions"})
+
+    # ------------------------------------------------- JSON flags and recovery
+
+    def test_json_can_be_requested_on_listing_commands(self):
+        self.assertEqual(proxy.build_argv("browsers", {}), ["browsers"])
+        self.assertEqual(proxy.build_argv("browsers", {"json": 1}), ["browsers", "--json"])
+        self.assertEqual(
+            proxy.build_argv("session list", {"json": 1}),
+            ["session", "list", "--json"],
+        )
+        self.assertEqual(
+            proxy.build_argv("tabs", {"sessionId": "s1", "json": 1}),
+            ["tab", "list", "--session", "s1", "--json"],
+        )
+        self.assertEqual(proxy.build_argv("status", {"json": 1}), ["status", "--json"])
+        self.assertEqual(proxy.build_argv("doctor", {"json": 1}), ["doctor", "--json"])
+
+    def test_close_accepts_a_scope_but_not_both_identifiers(self):
+        self.assertEqual(proxy.build_argv("close", {"scope": "run-1"}), ["close", "--scope", "run-1"])
+        self.assertEqual(
+            proxy.build_argv("close", {"sessionId": "s1"}), ["close", "--session", "s1"]
+        )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("close", {"sessionId": "s1", "scope": "run-1"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("close", {"scope": "--all"})
+
+    def test_session_stop_validates_the_session(self):
+        self.assertEqual(
+            proxy.build_argv("session stop", {"sessionId": "s1"}), ["session", "stop", "s1"]
+        )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("session stop", {"sessionId": "--all"})
+
+    # ------------------------------------------------- debug filters and bounds
+
+    def test_debug_requests_passes_native_filters(self):
+        argv = proxy.build_argv(
+            "debug requests",
+            {
+                "sessionId": "s1",
+                "method": "POST",
+                "resourceType": "xhr",
+                "status": 200,
+                "state": "complete",
+                "kind": "business",
+                "url": "/api/",
+                "fields": ["status", "duration_ms"],
+                "limit": 20,
+                "budget": 32768,
+                "since": 12,
+            },
+        )
+        self.assertEqual(
+            argv,
+            [
+                "debug", "requests", "--session", "s1",
+                "--kind", "business", "--url", "/api/", "--method", "POST",
+                "--resource-type", "xhr", "--state", "complete",
+                "--fields", "status,duration_ms",
+                "--status", "200", "--limit", "20", "--budget", "32768",
+                "--since", "12",
+            ],
+        )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("debug requests", {"sessionId": "s1", "status": 99})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("debug requests", {"sessionId": "s1", "limit": 101})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("debug requests", {"sessionId": "s1", "budget": 100})
+
+    def test_debug_request_adds_metadata_and_slice_bounds(self):
+        self.assertEqual(
+            proxy.build_argv(
+                "debug request",
+                {"sessionId": "s1", "requestId": "r1", "part": "metadata"},
+            ),
+            ["debug", "request", "r1", "--session", "s1", "--part", "metadata"],
+        )
+        self.assertEqual(
+            proxy.build_argv(
+                "debug request",
+                {"sessionId": "s1", "requestId": "r1", "maxChars": 100, "offset": 50},
+            ),
+            ["debug", "request", "r1", "--session", "s1", "--part", "response",
+             "--max-chars", "100", "--offset", "50"],
+        )
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("debug request", {"sessionId": "s1", "requestId": "r1", "maxChars": 0})
+
+    def test_open_and_navigate_refuse_flag_shaped_values(self):
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("open", {"url": "--browser"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("open", {"url": "https://example.com", "scope": "--scope"})
+        with self.assertRaises(proxy.BadRequest):
+            proxy.build_argv("navigate", {"url": "https://example.com", "context": "-c"})
+
 
 if __name__ == "__main__":
     unittest.main()
