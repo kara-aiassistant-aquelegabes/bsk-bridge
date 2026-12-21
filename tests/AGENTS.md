@@ -120,14 +120,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `tracked_files` | 56-65 | none | Yield every file the leak scan should inspect. |
-| `NoLeaksTest.test_no_file_carries_an_environment_value` | 71-85 | `self` | Flag private addresses, paths and tokens in tracked files. |
-| `NoLeaksTest.test_no_env_file_is_tracked` | 87-92 | `self` | Require the real .env to stay out of the tree. |
-| `NoLeaksTest.test_a_token_file_is_gitignored` | 94-97 | `self` | Ignore .env in git. |
-| `DocsTest.test_setup_docs_tag_every_step` | 103-112 | `self` | Tag each setup step with its owner. |
-| `DocsTest.test_every_doc_exists` | 114-120 | `self` | Require every declared document to exist. |
-| `DocsTest.test_the_readme_links_every_doc` | 122-135 | `self` | Link every documentation file from the README. |
-| `DocsTest.test_the_human_only_list_exists` | 137-142 | `self` | Keep the human-only handover list in the agent setup doc. |
+| `tracked_files` | 67-76 | none | Yield every file the leak scan should inspect. |
+| `NoLeaksTest.test_no_file_carries_an_environment_value` | 82-96 | `self` | Flag private addresses, paths and tokens in tracked files. |
+| `NoLeaksTest.test_no_env_file_is_tracked` | 98-103 | `self` | Require the real .env to stay out of the tree. |
+| `NoLeaksTest.test_a_token_file_is_gitignored` | 105-108 | `self` | Ignore .env in git. |
+| `DocsTest.test_setup_docs_tag_every_step` | 114-123 | `self` | Tag each setup step with its owner. |
+| `DocsTest.test_every_doc_exists` | 125-131 | `self` | Require every declared document to exist. |
+| `DocsTest.test_the_readme_links_every_doc` | 133-146 | `self` | Link every documentation file from the README. |
+| `DocsTest.test_the_human_only_list_exists` | 148-153 | `self` | Keep the human-only handover list in the agent setup doc. |
 
 ### `test_env_example.py`
 

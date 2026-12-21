@@ -9,7 +9,18 @@ DOC_FILES = [
     "README.md",
     *sorted(path.name for path in (REPO / "docs").glob("*.md")),
 ]
-SKIP_DIRS = {".git", ".superpowers", "node_modules", "__pycache__", "tests"}
+SKIP_DIRS = {
+    ".git",
+    ".superpowers",
+    "node_modules",
+    "__pycache__",
+    "tests",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".venv",
+    "venv",
+}
 
 # Values that must never reach a published repository: addresses,
 # Windows paths, bearer tokens and account names that identify one
