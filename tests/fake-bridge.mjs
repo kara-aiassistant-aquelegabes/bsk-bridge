@@ -2,6 +2,7 @@
 // tests run without a browser, a daemon or a host.
 import { createServer } from "node:http";
 
+/** Start a local fake bridge and return its URL and recorded calls. */
 export async function startFakeBridge(handlers = {}) {
   const calls = [];
   const server = createServer((req, res) => {

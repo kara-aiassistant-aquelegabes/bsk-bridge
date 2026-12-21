@@ -52,6 +52,7 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "debug stop",
 ]);
 
+/** Return the configured bridge URL without a trailing slash. */
 function bridgeUrl() {
   const url = process.env.BSK_BRIDGE_URL;
   if (!url) {
@@ -60,6 +61,7 @@ function bridgeUrl() {
   return url.replace(/\/+$/, "");
 }
 
+/** Return the bearer token from the environment or the token file. */
 function token() {
   const inline = process.env.BSK_BRIDGE_TOKEN;
   if (inline && inline.length >= 16) return inline;

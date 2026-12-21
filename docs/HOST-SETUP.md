@@ -105,6 +105,7 @@ The installer:
 - refuses to run without a token of at least 16 characters and an executable `bsk` path
 - creates a system user `bsk-bridge` (override with `BSK_SERVICE_USER`)
 - writes `/opt/bsk-bridge/.env` at mode 600 (override the directory with `BSK_INSTALL_DIR`)
+- copies `bsk-pyproxy.py`, the `bsk_bridge/` package and `config.json`
 - installs and starts `bsk-bridge.service`, then polls `/health` and fails if it never answers
 
 The repository ships `.env.example` with every setting the proxy reads, each one commented and

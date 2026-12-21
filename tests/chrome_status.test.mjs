@@ -22,6 +22,7 @@ const SRC = existsSync(SKILL_SCRIPT) ? readFileSync(SKILL_SCRIPT, "utf8") : "";
 const skipWithoutScript = !existsSync(SKILL_SCRIPT);
 
 /** The exact expression chrome.mjs uses to count connected browsers. */
+/** Count the connected browsers in a status reply. */
 function connectedFrom(statusStdout) {
   return Number(/browsers connected\s+(\d+)/.exec(statusStdout)?.[1] ?? 0);
 }

@@ -16,6 +16,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Python development tools
+        run: python3 -m pip install -r requirements-dev.txt
+      - name: Lint and type-check the host proxy
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy bsk_bridge
       - name: Test the host proxy
         run: python3 -m unittest discover -s tests -t .
       - name: Test

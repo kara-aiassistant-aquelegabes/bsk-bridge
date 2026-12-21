@@ -105,8 +105,9 @@ test("a missing token fails loudly", async () => {
 
 test("the allowed command list matches the proxy allowlist", async () => {
   const fs = await import("node:fs/promises");
-  const src = await fs.readFile(new URL("../bsk-pyproxy.py", import.meta.url), "utf8");
-  const block = src.slice(src.indexOf("ALLOWED_COMMANDS = {"), src.indexOf("\n}", src.indexOf("ALLOWED_COMMANDS = {")));
+  const src = await fs.readFile(new URL("../bsk_bridge/commands.py", import.meta.url), "utf8");
+  const start = src.indexOf("_COMMANDS: dict[str, CommandBuilder] = {");
+  const block = src.slice(start, src.indexOf("\n}", start));
   const proxyCommands = [...block.matchAll(/^\s{4}"([^"]+)":/gm)].map((m) => m[1]).sort();
   assert.deepEqual([...client.ALLOWED_COMMANDS].sort(), proxyCommands);
 });
