@@ -69,6 +69,39 @@ test("exec forwards tab borrow and tab return", async () => {
   });
 });
 
+test("exec forwards press and fill noClear", async () => {
+  const pressed = await client.exec("press", {
+    sessionId: "s1",
+    key: "Escape",
+    ref: "@e3",
+    noPopupTracking: true,
+    observation: "obs-1",
+  });
+  assert.equal(pressed.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "press",
+    sessionId: "s1",
+    key: "Escape",
+    ref: "@e3",
+    noPopupTracking: true,
+    observation: "obs-1",
+  });
+  const filled = await client.exec("fill", {
+    sessionId: "s1",
+    selector: "#x",
+    value: "abc",
+    noClear: true,
+  });
+  assert.equal(filled.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "fill",
+    sessionId: "s1",
+    selector: "#x",
+    value: "abc",
+    noClear: true,
+  });
+});
+
 test("a refused command throws with the proxy message", async () => {
   await assert.rejects(() => client.exec("status", { _force: "refused" }), /unknown command/);
 });
