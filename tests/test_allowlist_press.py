@@ -170,14 +170,16 @@ class PressAllowlistTest(unittest.TestCase):
             with self.assertRaises(BadRequestError):
                 build_argv("press", body)
 
-    def test_press_ignores_tab_id_in_this_branch(self):
-        """Ignore tabId until the tab-targeting branch exposes it."""
+    def test_press_forwards_tab_id_after_the_session(self):
+        """Pass --tab-id after --session to target one task tab."""
         argv = build_argv(
             "press",
             {"sessionId": "s1", "key": "Escape", "tabId": 7},
         )
-        self.assertEqual(argv, ["press", "Escape", "--session", "s1"])
-        self.assertNotIn("--tab-id", argv)
+        self.assertEqual(
+            argv,
+            ["press", "Escape", "--session", "s1", "--tab-id", "7"],
+        )
 
 
 class FillNoClearTest(unittest.TestCase):

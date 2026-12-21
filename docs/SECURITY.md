@@ -44,6 +44,17 @@ Two walls stand between a caller and an arbitrary command:
    settings and never retries a borrow. The optional confirmation wait is capped at 90 seconds so
    bsk's structured timeout returns before the bridge's 120-second child timeout.
 
+   Task-tab targeting validates a positive 64-bit `tabId` and requires a session id before the
+   child starts. The local bsk CLI treats an explicit user tab as visible for passive reads, so
+   the bridge enforces ownership itself: before running a targeted command it asks bsk for the
+   session's agent-scoped tabs (`tab list --session <id> --scope agent --json`) and refuses with
+   HTTP 403 `tab_not_owned` when the requested tab is not in that list. A user tab or a tab
+   from another session therefore cannot be targeted; borrowing remains the only path to a user
+   tab, with the confirmation prompt above. The check fails closed: a malformed or truncated tab
+   list gets `tab_check_failed`, a preflight bsk failure is propagated, and the requested
+   command does not run in either case. `tab borrow`, `tab return` and commands without `tabId`
+   trigger no preflight.
+
 2. **A client-side list.** `ALLOWED_COMMANDS` in `bsk-client.mjs` refuses the same names before
    the request leaves the calling process. It is a second wall, not a replacement for the first.
 
@@ -83,7 +94,9 @@ beyond the host would be a decision made in secret on somebody's laptop.
 - The audit log, when `BSK_LOG_FILE` is set, records one line per call: the command name, whether
   it succeeded, how long it took, a `requestId` and the error code when there is one. For dialog,
   operation and tab calls it also records the target id (`dialogId`, `operationId` or `tabId`),
-  never the prompt text. It records no URLs, no page text, no child output and no token.
+  never the prompt text. Task-tab targeting audits every preflight outcome, including
+  `tab_not_owned` and `tab_check_failed`, with the target id and error code. It records no
+  URLs, no page text, no child output and no token.
 - Child output is capped at 4 MiB for stdout and 64 KiB for stderr. A capped field is marked
   `stdoutTruncated` or `stderrTruncated` and is not interpreted as JSON.
 

@@ -3,14 +3,45 @@
 import http.client
 import json
 import os
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PYPROXY = REPO / "bsk-pyproxy.py"
+
+
+def make_fake(script):
+    """Write an executable shell script and return its path."""
+    fd, name = tempfile.mkstemp(prefix="fake-bsk-", suffix=".sh")
+    os.write(fd, script.encode())
+    os.close(fd)
+    path = Path(name)
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    return path
+
+
+def make_tab_fake(log_file, marker, tabs_stdout, main_stdout="main ok"):
+    """Build a fake bsk that logs argv and answers the tab list.
+
+    Any call other than tab list touches marker and prints
+    main_stdout, so a test can prove whether the main command ran.
+    """
+    return make_fake(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> "{log_file}"\n'
+        'if [ "$1" = "tab" ] && [ "$2" = "list" ]; then\n'
+        f"  printf '%s\\n' '{tabs_stdout}'\n"
+        "  exit 0\n"
+        "fi\n"
+        f'touch "{marker}"\n'
+        f"printf '%s\\n' '{main_stdout}'\n"
+        "exit 0\n"
+    )
 
 
 class ProxyServer:
@@ -156,6 +187,147 @@ class AuthTest(unittest.TestCase):
             timeout=15,
         )
         self.assertNotEqual(proc.returncode, 0)
+
+
+class TabPreflightTest(unittest.TestCase):
+    """Check task-tab ownership before a targeted command runs."""
+
+    def test_an_owned_agent_tab_runs_preflight_then_the_command(self):
+        """Run the ownership check first, then the command."""
+        work = Path(tempfile.mkdtemp())
+        calls = work / "calls.log"
+        marker = work / "ran"
+        fake = make_tab_fake(
+            calls,
+            marker,
+            '{"tabs":[{"tab_id":9,"scope":"agent"}]}',
+        )
+        with ProxyServer(
+            {"BSK_PROXY_TOKEN": "t" * 24},
+            fake_bsk=fake,
+        ) as srv:
+            code, body = srv.post_json(
+                {"command": "observe", "sessionId": "s1", "tabId": 9}
+            )
+            self.assertEqual(code, 200)
+            self.assertTrue(body["ok"])
+            self.assertIn("main ok", body["stdout"])
+        self.assertEqual(
+            calls.read_text().splitlines(),
+            [
+                "tab list --session s1 --scope agent --json",
+                "observe --session s1 --tab-id 9",
+            ],
+        )
+        self.assertTrue(marker.exists())
+
+    def test_a_user_or_foreign_tab_is_refused_and_never_runs(self):
+        """Return 403 tab_not_owned for a foreign or user tab."""
+        tab_lists = (
+            '{"tabs":[{"tab_id":9,"scope":"user"}]}',
+            '{"tabs":[{"tab_id":7,"scope":"agent"}]}',
+            '{"tabs":[]}',
+        )
+        for tabs in tab_lists:
+            work = Path(tempfile.mkdtemp())
+            calls = work / "calls.log"
+            marker = work / "ran"
+            fake = make_tab_fake(calls, marker, tabs)
+            with (
+                self.subTest(tabs=tabs),
+                ProxyServer(
+                    {"BSK_PROXY_TOKEN": "t" * 24},
+                    fake_bsk=fake,
+                ) as srv,
+            ):
+                code, body = srv.post_json(
+                    {
+                        "command": "click",
+                        "sessionId": "s1",
+                        "tabId": 9,
+                        "selector": "#a",
+                    }
+                )
+                self.assertEqual(code, 403)
+                self.assertFalse(body["ok"])
+                self.assertEqual(body["errorCode"], "tab_not_owned")
+                self.assertTrue(body["requestId"])
+            self.assertEqual(
+                calls.read_text().splitlines(),
+                ["tab list --session s1 --scope agent --json"],
+            )
+            self.assertFalse(marker.exists(), "the main command ran")
+
+    def test_a_preflight_failure_propagates_and_never_runs(self):
+        """Forward bsk's error when the ownership check itself fails."""
+        work = Path(tempfile.mkdtemp())
+        calls = work / "calls.log"
+        marker = work / "ran"
+        fake = make_fake(
+            "#!/bin/sh\n"
+            f'printf "%s\\n" "$*" >> "{calls}"\n'
+            'if [ "$1" = "tab" ] && [ "$2" = "list" ]; then\n'
+            "  echo 'daemon unreachable' >&2\n"
+            "  exit 1\n"
+            "fi\n"
+            f'touch "{marker}"\n'
+            "printf '%s\\n' main ok\n"
+            "exit 0\n"
+        )
+        with ProxyServer(
+            {"BSK_PROXY_TOKEN": "t" * 24},
+            fake_bsk=fake,
+        ) as srv:
+            code, body = srv.post_json(
+                {"command": "sync", "sessionId": "s1", "tabId": 9}
+            )
+            self.assertEqual(code, 200)
+            self.assertFalse(body["ok"])
+            self.assertEqual(body["errorCode"], "bsk_failed")
+            self.assertIn("daemon unreachable", body["error"])
+            self.assertTrue(body["requestId"])
+        self.assertEqual(
+            calls.read_text().splitlines(),
+            ["tab list --session s1 --scope agent --json"],
+        )
+        self.assertFalse(marker.exists(), "the main command ran")
+
+    def test_borrow_and_calls_without_a_tab_id_skip_the_preflight(self):
+        """Never preflight borrow, a plain command or an ignored id."""
+        cases = (
+            (
+                "tab borrow",
+                {"command": "tab borrow", "sessionId": "s1", "tabId": 7},
+                ["tab borrow 7 --session s1 --json"],
+            ),
+            (
+                "sync without tabId",
+                {"command": "sync", "sessionId": "s1"},
+                ["cooperate sync --json --session s1"],
+            ),
+            (
+                "status with ignored tabId",
+                {"command": "status", "tabId": 9},
+                ["status"],
+            ),
+        )
+        for name, body, expected in cases:
+            work = Path(tempfile.mkdtemp())
+            calls = work / "calls.log"
+            marker = work / "ran"
+            fake = make_tab_fake(calls, marker, '{"tabs":[]}')
+            with (
+                self.subTest(name=name),
+                ProxyServer(
+                    {"BSK_PROXY_TOKEN": "t" * 24},
+                    fake_bsk=fake,
+                ) as srv,
+            ):
+                code, reply = srv.post_json(body)
+                self.assertEqual(code, 200)
+                self.assertTrue(reply["ok"])
+            self.assertEqual(calls.read_text().splitlines(), expected)
+            self.assertTrue(marker.exists())
 
 
 if __name__ == "__main__":

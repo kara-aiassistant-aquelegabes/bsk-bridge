@@ -83,6 +83,28 @@ _COMMANDS: dict[str, CommandBuilder] = {
 }
 ALLOWED_COMMANDS: Mapping[str, CommandBuilder] = MappingProxyType(_COMMANDS)
 
+# Commands whose argv accepts --tab-id to target one task tab. A
+# command in this set must pass the ownership preflight when the
+# request body carries tabId.
+TAB_TARGETED_COMMANDS: frozenset[str] = frozenset(
+    {
+        "sync",
+        "observe",
+        "navigate",
+        "screenshot",
+        "click",
+        "fill",
+        "press",
+        "read",
+        "extract discover",
+        "extract table",
+        "debug start",
+        "debug requests",
+        "debug request",
+        "debug stop",
+    }
+)
+
 
 def build_argv(
     command: str,

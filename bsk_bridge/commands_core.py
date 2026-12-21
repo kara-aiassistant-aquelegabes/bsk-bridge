@@ -15,6 +15,7 @@ from .validation import (
     optional_sid,
     sess,
     sid,
+    tab_args,
     with_json,
 )
 
@@ -47,6 +48,7 @@ def _navigate(body: Mapping[str, object]) -> list[str]:
     session_id = optional_sid(body)
     if session_id:
         args += ["--session", session_id]
+    args += tab_args(body)
     context = optional_flagless(body, "context", limit=256)
     if context:
         args += ["--context", context]
@@ -62,6 +64,7 @@ def _sync(body: Mapping[str, object]) -> list[str]:
     session_id = optional_sid(body)
     if session_id:
         args += ["--session", session_id]
+    args += tab_args(body)
     if body.get("strict"):
         args += ["--policy", "strict"]
     if body.get("compact"):
@@ -72,6 +75,7 @@ def _sync(body: Mapping[str, object]) -> list[str]:
 def _screenshot(body: Mapping[str, object]) -> list[str]:
     """Build a screenshot request for the session."""
     args = sess(body, ["screenshot"])
+    args += tab_args(body)
     if body.get("fullPage"):
         args.append("--full-page")
     output_path = optional_flagless(body, "outputPath", limit=4096)
@@ -124,7 +128,9 @@ def _append_action_options(
 def _click(body: Mapping[str, object]) -> list[str]:
     """Build a click command from a selector or a VOM reference."""
     flag, value = _target_args(body)
-    args = ["click", "--session", sid(body), flag, value]
+    args = ["click", "--session", sid(body)]
+    args += tab_args(body)
+    args += [flag, value]
     return _append_action_options(args, body)
 
 
@@ -133,7 +139,9 @@ def _fill(body: Mapping[str, object]) -> list[str]:
     if "value" not in body:
         raise BadRequestError("'value' is required")
     flag, value = _target_args(body)
-    args = ["fill", "--session", sid(body), flag, value]
+    args = ["fill", "--session", sid(body)]
+    args += tab_args(body)
+    args += [flag, value]
     args += ["--value", str(body["value"])]
     if body.get("noClear"):
         args.append("--no-clear")
@@ -148,6 +156,7 @@ def _press(body: Mapping[str, object]) -> list[str]:
     if target is not None:
         args.extend(target)
     args += ["--session", sid(body)]
+    args += tab_args(body)
     if body.get("noPopupTracking"):
         args.append("--no-popup-tracking")
     observation = optional_flagless(body, "observation", limit=256)
@@ -159,6 +168,7 @@ def _press(body: Mapping[str, object]) -> list[str]:
 def _read(body: Mapping[str, object]) -> list[str]:
     """Build a structured read command."""
     args = ["read", "--session", sid(body)]
+    args += tab_args(body)
     selector = optional_flagless(body, "selector", limit=2048)
     ref = optional_flagless(body, "ref", limit=2048)
     if selector and ref:
@@ -187,12 +197,14 @@ def _read(body: Mapping[str, object]) -> list[str]:
 
 def _extract_discover(body: Mapping[str, object]) -> list[str]:
     """Build the extraction discovery command."""
-    return ["extract", "discover", "--session", sid(body)]
+    args = ["extract", "discover", "--session", sid(body)]
+    return args + tab_args(body)
 
 
 def _extract_table(body: Mapping[str, object]) -> list[str]:
     """Build a JSON table extraction command."""
     args = ["extract", "table", "--session", sid(body)]
+    args += tab_args(body)
     selector = optional_flagless(body, "selector", limit=2048)
     target = optional_flagless(body, "target", limit=2048)
     if bool(selector) == bool(target):
@@ -248,7 +260,8 @@ def _close_session(body: Mapping[str, object]) -> list[str]:
 
 def _observe(body: Mapping[str, object]) -> list[str]:
     """Observe the current page of a session."""
-    return sess(body, ["observe"])
+    args = sess(body, ["observe"])
+    return args + tab_args(body)
 
 
 def _doctor(body: Mapping[str, object]) -> list[str]:
