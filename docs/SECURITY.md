@@ -31,6 +31,13 @@ Two walls stand between a caller and an arbitrary command:
    repeating the action. New commands do not accept an output path or any option that writes on
    the browser host.
 
+   The same rules cover `press` and `fill --no-clear`. `press` validates the key as a flagless
+   positional argument (non-empty, no leading dash, no NUL, at most 64 characters); its target is
+   a selector or a `@?e[0-9]+` reference, never both, and the optional observation, context,
+   expectation and JSON arguments pass through the same validators. `fill` forwards `--no-clear`
+   as a fixed flag with no value when the caller asks for append mode. No key, selector,
+   observation or value reaches a shell.
+
    `tab borrow` and `tab return` validate a positive 64-bit `tabId` and a session id before the
    child starts. Borrowing a user tab is a state-changing action and the browser extension still
    asks the user to confirm. The bridge never passes `--no-confirm`, never changes Automation

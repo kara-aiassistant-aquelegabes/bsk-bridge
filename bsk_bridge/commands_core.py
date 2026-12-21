@@ -80,19 +80,29 @@ def _screenshot(body: Mapping[str, object]) -> list[str]:
     return args
 
 
-def _target_args(body: Mapping[str, object]) -> tuple[str, str]:
-    """Return the selector or ref flag and its value."""
+def _optional_target_args(
+    body: Mapping[str, object],
+) -> tuple[str, str] | None:
+    """Return the selector or ref flag and its value, or None."""
     selector = optional_flagless(body, "selector", limit=2048)
     ref = optional_flagless(body, "ref", limit=64)
-    if bool(selector) == bool(ref):
+    if selector is not None and ref is not None:
         raise BadRequestError("pass exactly one of 'selector' or 'ref'")
-    if ref and not re.fullmatch(r"@?e[0-9]+", ref):
-        raise BadRequestError(f"invalid ref: {ref!r}")
-    if selector:
+    if selector is not None:
         return "--selector", selector
     if ref is None:
-        raise BadRequestError("pass exactly one of 'selector' or 'ref'")
+        return None
+    if not re.fullmatch(r"@?e[0-9]+", ref):
+        raise BadRequestError(f"invalid ref: {ref!r}")
     return "--ref", ref
+
+
+def _target_args(body: Mapping[str, object]) -> tuple[str, str]:
+    """Return the selector or ref flag and require one target."""
+    target = _optional_target_args(body)
+    if target is None:
+        raise BadRequestError("pass exactly one of 'selector' or 'ref'")
+    return target
 
 
 def _append_action_options(
@@ -125,6 +135,24 @@ def _fill(body: Mapping[str, object]) -> list[str]:
     flag, value = _target_args(body)
     args = ["fill", "--session", sid(body), flag, value]
     args += ["--value", str(body["value"])]
+    if body.get("noClear"):
+        args.append("--no-clear")
+    return _append_action_options(args, body)
+
+
+def _press(body: Mapping[str, object]) -> list[str]:
+    """Build a key press command with an optional target."""
+    key = flagless(body, "key", limit=64)
+    args = ["press", key]
+    target = _optional_target_args(body)
+    if target is not None:
+        args.extend(target)
+    args += ["--session", sid(body)]
+    if body.get("noPopupTracking"):
+        args.append("--no-popup-tracking")
+    observation = optional_flagless(body, "observation", limit=256)
+    if observation:
+        args += ["--observation", observation]
     return _append_action_options(args, body)
 
 

@@ -119,6 +119,15 @@ such as `@e12` with `contextId` from the sync reply. A reference is tied to the 
 navigation or a replaced page, sync again and use the new reference. `selector` and `ref` are
 mutually exclusive.
 
+`press sessionId=<id> key=<key>` sends one key, such as `Escape`, `Enter`, `Tab` or a shortcut
+like `Ctrl+Alt+Left`; the key must not start with `-`. Pass `ref` or `selector` to target an
+element, or omit both for an untargeted key. `noPopupTracking=1` forwards
+`--no-popup-tracking`. A targeted press after `sync` carries the `contextId` from the sync
+reply, like `click`; an untargeted press needs `observation` from the latest `sync` reply,
+because bsk's strict observation check rejects an untargeted key without one. `fill` replaces
+the target text by default: pass `noClear=1` to append at the end instead (`--no-clear`), which
+controlled inputs need when a clearing fill triggers a re-render.
+
 For a stuck automation session, inspect `session list json=1` and `tabs sessionId=<id> json=1`,
 then close only the caller's scope with `close scope=<scope>`. `close --all` is not exposed. User
 tabs are not closed by a session stop.

@@ -107,6 +107,27 @@
 | `InteractionAllowlistTest.test_session_stop_validates_the_session` | 270-277 | `self` | Validate the session id for session stop. |
 | `InteractionAllowlistTest.test_open_and_navigate_refuse_flag_shaped_values` | 279-292 | `self` | Refuse flag-shaped URL, scope and context values. |
 
+### `test_allowlist_press.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `client_commands` | 13-19 | none | Read the command names from the client allowlist. |
+| `PressAllowlistTest.test_press_with_a_reference_builds_the_expected_argv` | 25-40 | `self` | Put the key first and target with a VOM reference. |
+| `PressAllowlistTest.test_press_with_a_selector_builds_the_expected_argv` | 42-50 | `self` | Target press with a CSS selector. |
+| `PressAllowlistTest.test_press_without_a_target_builds_the_expected_argv` | 52-57 | `self` | Allow an untargeted key for the active page. |
+| `PressAllowlistTest.test_press_forwards_popup_tracking_and_observation` | 59-80 | `self` | Forward the popup flag and observation in bsk order. |
+| `PressAllowlistTest.test_press_omits_false_popup_tracking` | 82-94 | `self` | Leave the popup flag out when it is false or absent. |
+| `PressAllowlistTest.test_press_forwards_action_options` | 96-125 | `self` | Forward context, expectation and json to press. |
+| `PressAllowlistTest.test_press_requires_a_key_and_a_session` | 127-137 | `self` | Refuse press without a key, a session or a valid session. |
+| `PressAllowlistTest.test_press_refuses_flag_shaped_key_and_options` | 139-148 | `self` | Refuse flag-shaped key, selector or observation. |
+| `PressAllowlistTest.test_press_refuses_nul_and_an_overlong_key` | 150-155 | `self` | Refuse a NUL byte or an overlong key name. |
+| `PressAllowlistTest.test_press_refuses_an_invalid_ref_or_both_targets` | 157-171 | `self` | Refuse a malformed ref or both targets together. |
+| `PressAllowlistTest.test_press_ignores_tab_id_in_this_branch` | 173-180 | `self` | Ignore tabId until the tab-targeting branch exposes it. |
+| `FillNoClearTest.test_fill_forwards_no_clear_when_truthy` | 186-232 | `self` | Append --no-clear before the action options. |
+| `FillNoClearTest.test_fill_leaves_no_clear_out_when_absent_or_false` | 234-263 | `self` | Keep the replace behavior when noClear is absent or false. |
+| `ClientAllowlistTest.test_press_is_in_the_proxy_allowlist` | 269-271 | `self` | Expose press in the Python command registry. |
+| `ClientAllowlistTest.test_client_and_proxy_allowlists_are_equal` | 273-278 | `self` | Keep the client list equal to the proxy registry. |
+
 ### `test_allowlist_tabs.py`
 
 | Function | Lines | Parameters | Description |

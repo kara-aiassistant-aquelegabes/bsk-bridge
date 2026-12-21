@@ -17,24 +17,26 @@
 | `_navigate` | 43-56 | `body: Mapping[str, object]` | Navigate the current session to a URL. |
 | `_sync` | 59-69 | `body: Mapping[str, object]` | Build the target-policy cooperation sync command. |
 | `_screenshot` | 72-80 | `body: Mapping[str, object]` | Build a screenshot request for the session. |
-| `_target_args` | 83-95 | `body: Mapping[str, object]` | Return the selector or ref flag and its value. |
-| `_append_action_options` | 98-111 | `args: list[str], body: Mapping[str, object]` | Append the optional context, expectation and JSON options. |
-| `_click` | 114-118 | `body: Mapping[str, object]` | Build a click command from a selector or a VOM reference. |
-| `_fill` | 121-128 | `body: Mapping[str, object]` | Build a fill command from a selector or a VOM reference. |
-| `_read` | 131-157 | `body: Mapping[str, object]` | Build a structured read command. |
-| `_extract_discover` | 160-162 | `body: Mapping[str, object]` | Build the extraction discovery command. |
-| `_extract_table` | 165-185 | `body: Mapping[str, object]` | Build a JSON table extraction command. |
-| `_session_start` | 188-190 | `body: Mapping[str, object]` | Start a new browser session with a JSON reply. |
-| `_session_list` | 193-195 | `body: Mapping[str, object]` | List sessions, optionally with the JSON envelope. |
-| `_session_stop` | 198-200 | `body: Mapping[str, object]` | Stop one session by id. |
-| `_close` | 203-213 | `body: Mapping[str, object]` | Close the current session, a session or a scope. |
-| `_close_session` | 216-218 | `body: Mapping[str, object]` | Close one session by id. |
-| `_observe` | 221-223 | `body: Mapping[str, object]` | Observe the current page of a session. |
-| `_doctor` | 226-228 | `body: Mapping[str, object]` | Run the bsk compatibility checks. |
-| `_status` | 231-233 | `body: Mapping[str, object]` | Read the daemon status. |
-| `_version` | 236-238 | `body: Mapping[str, object]` | Read the bsk CLI version. |
-| `_browsers` | 241-243 | `body: Mapping[str, object]` | List connected browsers. |
-| `_logs` | 246-250 | `body: Mapping[str, object]` | Read the daemon log tail with the line cap applied. |
+| `_optional_target_args` | 83-97 | `body: Mapping[str, object]` | Return the selector or ref flag and its value, or None. |
+| `_target_args` | 100-105 | `body: Mapping[str, object]` | Return the selector or ref flag and require one target. |
+| `_append_action_options` | 108-121 | `args: list[str], body: Mapping[str, object]` | Append the optional context, expectation and JSON options. |
+| `_click` | 124-128 | `body: Mapping[str, object]` | Build a click command from a selector or a VOM reference. |
+| `_fill` | 131-140 | `body: Mapping[str, object]` | Build a fill command from a selector or a VOM reference. |
+| `_press` | 143-156 | `body: Mapping[str, object]` | Build a key press command with an optional target. |
+| `_read` | 159-185 | `body: Mapping[str, object]` | Build a structured read command. |
+| `_extract_discover` | 188-190 | `body: Mapping[str, object]` | Build the extraction discovery command. |
+| `_extract_table` | 193-213 | `body: Mapping[str, object]` | Build a JSON table extraction command. |
+| `_session_start` | 216-218 | `body: Mapping[str, object]` | Start a new browser session with a JSON reply. |
+| `_session_list` | 221-223 | `body: Mapping[str, object]` | List sessions, optionally with the JSON envelope. |
+| `_session_stop` | 226-228 | `body: Mapping[str, object]` | Stop one session by id. |
+| `_close` | 231-241 | `body: Mapping[str, object]` | Close the current session, a session or a scope. |
+| `_close_session` | 244-246 | `body: Mapping[str, object]` | Close one session by id. |
+| `_observe` | 249-251 | `body: Mapping[str, object]` | Observe the current page of a session. |
+| `_doctor` | 254-256 | `body: Mapping[str, object]` | Run the bsk compatibility checks. |
+| `_status` | 259-261 | `body: Mapping[str, object]` | Read the daemon status. |
+| `_version` | 264-266 | `body: Mapping[str, object]` | Read the bsk CLI version. |
+| `_browsers` | 269-271 | `body: Mapping[str, object]` | List connected browsers. |
+| `_logs` | 274-278 | `body: Mapping[str, object]` | Read the daemon log tail with the line cap applied. |
 
 ### `commands_debug.py`
 
@@ -67,7 +69,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `build_argv` | 85-96 | `command: str, body: Mapping[str, object]` | Turn a request body into an argv for bsk. |
+| `build_argv` | 87-98 | `command: str, body: Mapping[str, object]` | Turn a request body into an argv for bsk. |
 
 ### `config.py`
 
