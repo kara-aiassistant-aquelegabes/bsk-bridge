@@ -7,6 +7,7 @@ import { loadRegistry, serviceForHost } from "../accounts.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "bsk-registry-"));
 let n = 0;
+/** Write a registry fixture and return its path. */
 function fixture(yaml) {
   const file = join(dir, `reg-${n++}.yml`);
   writeFileSync(file, yaml);

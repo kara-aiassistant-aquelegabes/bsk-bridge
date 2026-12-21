@@ -89,6 +89,9 @@ This repository's own code is MIT, see [LICENSE](LICENSE).
 python3 -m unittest discover -s tests -t .   # host side
 npm test                                     # calling side
 python3 tests/mutation_check.py              # proves the tests catch regressions
+ruff check .                                 # Python lint
+ruff format --check .                        # Python formatting
+mypy bsk_bridge                              # Python type check
 ```
 
 The suites need no browser, no daemon and no network: the host side is driven through a fake

@@ -1,0 +1,9 @@
+{
+  "defaultPort": 5280,
+  "defaultBind": "127.0.0.1",
+  "maxBodyBytes": 16384,
+  "execTimeoutSeconds": 120,
+  "maxConcurrent": 3,
+  "maxStdoutBytes": 4194304,
+  "maxStderrBytes": 65536
+}

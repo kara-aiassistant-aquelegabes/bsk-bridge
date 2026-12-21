@@ -1,0 +1,232 @@
+# tests
+
+<!-- agents-index:begin -->
+## Index
+
+### `accounts.test.mjs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `fixture` | 11-15 | `yaml` | Write a registry fixture and return its path. |
+
+### `carryover_check.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `main` | 18-46 | none | Run the suite against the sabotaged installer. |
+
+### `chrome_status.test.mjs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `connectedFrom` | 26-28 | `statusStdout` | The exact expression chrome.mjs uses to count connected browsers. |
+
+### `env_example_check.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `_copy_source` | 30-35 | `work: Path` | Copy the files the guard needs into the temporary tree. |
+| `run_guard` | 38-47 | `work: Path` | Run the example guard inside one temporary tree. |
+| `main` | 50-77 | none | Run every probe and report any that survived. |
+
+### `fake-bridge.mjs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `startFakeBridge` | 6-32 | `handlers = {}` | Start a local fake bridge and return its URL and recorded calls. |
+
+### `mutation_check.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `_copy_repo` | 65-73 | `work: Path` | Copy the source and fixtures the suite reads into one tree. |
+| `run_suite` | 76-102 | `target: str \| None = None, source: str \| None = None` | Run the suite in a fresh copy, optionally with a mutation. |
+| `main` | 105-132 | none | Run the baseline and every mutation, reporting survivors. |
+
+### `openaccount.test.mjs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sessionsOpen` | 42-45 | none | Read the recorded session open calls from the fake bridge log. |
+| `inspect` | 70-76 | `url` | Return the service entry used by URL-based tests. |
+
+### `test_allowlist_basic.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `BasicAllowlistTest.test_unknown_command_is_refused` | 12-16 | `self` | Reject a command outside the allowlist. |
+| `BasicAllowlistTest.test_open_requires_url` | 18-22 | `self` | Refuse open without a URL. |
+| `BasicAllowlistTest.test_open_builds_the_expected_argv` | 24-46 | `self` | Build the open argv with every option in order. |
+| `BasicAllowlistTest.test_open_without_scope_puts_url_first` | 48-51 | `self` | Start the argv with open when no scope is given. |
+| `BasicAllowlistTest.test_navigate_passes_context_and_observation` | 53-62 | `self` | Forward context and observation to navigate. |
+| `BasicAllowlistTest.test_close_session_requires_session_id` | 64-71 | `self` | Require a session id for close session. |
+| `BasicAllowlistTest.test_logs_caps_the_line_count` | 73-76 | `self` | Cap the requested log lines at 200. |
+| `BasicAllowlistTest.test_logs_rejects_a_non_numeric_count` | 78-81 | `self` | Raise ValueError for a non-numeric line count. |
+| `BasicAllowlistTest.test_click_requires_selector` | 83-86 | `self` | Refuse click without a selector or ref. |
+| `BasicAllowlistTest.test_fill_requires_a_value_even_when_empty` | 88-98 | `self` | Require the value key but accept an empty string. |
+| `BasicAllowlistTest.test_no_command_accepts_a_shell_metacharacter_as_a_command` | 100-104 | `self` | Refuse a command name that carries shell punctuation. |
+| `BasicAllowlistTest.test_open_can_ask_for_the_json_envelope` | 106-109 | `self` | Pass --json and --compact through open. |
+| `BasicAllowlistTest.test_sync_can_ask_for_a_compact_delta` | 111-117 | `self` | Pass --json and --compact through sync. |
+| `BasicAllowlistTest.test_read_builds_the_expected_argv` | 119-140 | `self` | Forward structured fields as compact JSON. |
+| `BasicAllowlistTest.test_read_accepts_fields_as_json_text` | 142-152 | `self` | Accept fields already encoded as JSON text. |
+| `BasicAllowlistTest.test_read_refuses_malformed_fields_json` | 154-157 | `self` | Reject malformed fields JSON before child startup. |
+| `BasicAllowlistTest.test_read_refuses_a_selector_and_a_ref_together` | 159-165 | `self` | Refuse read when both selector and ref are given. |
+| `BasicAllowlistTest.test_read_requires_a_session` | 167-170 | `self` | Require a session for read. |
+| `BasicAllowlistTest.test_a_value_that_looks_like_a_flag_is_refused` | 172-184 | `self` | Refuse flag-shaped values in positional-looking fields. |
+| `BasicAllowlistTest.test_a_session_id_must_not_look_like_a_flag` | 186-190 | `self` | Refuse a session id outside the strict pattern. |
+
+### `test_allowlist_extract_debug.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ExtractDebugAllowlistTest.test_extract_table_requires_exactly_one_target` | 12-37 | `self` | Require one of selector or target for extract table. |
+| `ExtractDebugAllowlistTest.test_extract_table_refuses_csv_because_it_writes_on_the_host` | 39-46 | `self` | Refuse the CSV form that writes on the browser host. |
+| `ExtractDebugAllowlistTest.test_extract_discover_takes_only_a_session` | 48-53 | `self` | Build extract discover with the session id. |
+| `ExtractDebugAllowlistTest.test_debug_start_requires_a_name` | 55-65 | `self` | Require a name for debug start. |
+| `ExtractDebugAllowlistTest.test_debug_request_defaults_to_the_response_body` | 67-83 | `self` | Default the debug request part to response. |
+| `ExtractDebugAllowlistTest.test_debug_request_carries_a_json_pointer` | 85-96 | `self` | Forward a JSON pointer to debug request. |
+| `ExtractDebugAllowlistTest.test_debug_request_rejects_an_unknown_part` | 98-104 | `self` | Reject a debug request part outside the allowlist. |
+| `ExtractDebugAllowlistTest.test_debug_requests_filters_are_optional` | 106-114 | `self` | Forward the optional URL filter to debug requests. |
+| `ExtractDebugAllowlistTest.test_debug_requests_passes_native_filters` | 116-168 | `self` | Forward every native filter and bound to debug requests. |
+| `ExtractDebugAllowlistTest.test_debug_request_adds_metadata_and_slice_bounds` | 170-215 | `self` | Forward part, maxChars and offset to debug request. |
+
+### `test_allowlist_interactions.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `InteractionAllowlistTest.test_click_accepts_a_reference_instead_of_a_selector` | 12-21 | `self` | Accept a VOM reference for click. |
+| `InteractionAllowlistTest.test_click_requires_exactly_one_target` | 23-33 | `self` | Refuse click with both targets or an invalid ref. |
+| `InteractionAllowlistTest.test_fill_accepts_a_reference` | 35-43 | `self` | Accept a VOM reference for fill. |
+| `InteractionAllowlistTest.test_click_and_fill_forward_context_expectations_and_json` | 45-96 | `self` | Forward context, expect and json for click and fill. |
+| `InteractionAllowlistTest.test_read_accepts_bounds_and_context` | 98-127 | `self` | Forward maxNodes, timeoutMs and context to read. |
+| `InteractionAllowlistTest.test_dialog_commands_build_the_expected_argv` | 129-164 | `self` | Build dialog status, accept and dismiss commands. |
+| `InteractionAllowlistTest.test_operation_commands_build_the_expected_argv` | 166-211 | `self` | Build operation await and cancel commands. |
+| `InteractionAllowlistTest.test_dialog_and_operation_ids_are_validated` | 213-229 | `self` | Refuse malformed dialog, operation and text values. |
+| `InteractionAllowlistTest.test_json_can_be_requested_on_listing_commands` | 231-253 | `self` | Pass --json to listing commands when requested. |
+| `InteractionAllowlistTest.test_close_accepts_a_scope_but_not_both_identifiers` | 255-268 | `self` | Accept one close target and refuse both. |
+| `InteractionAllowlistTest.test_session_stop_validates_the_session` | 270-277 | `self` | Validate the session id for session stop. |
+| `InteractionAllowlistTest.test_open_and_navigate_refuse_flag_shaped_values` | 279-292 | `self` | Refuse flag-shaped URL, scope and context values. |
+
+### `test_auth_timing.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ConstantTimeCompareTest.setUp` | 17-19 | `self` | Capture the source of the authorization helper. |
+| `ConstantTimeCompareTest.test_the_comparison_uses_compare_digest` | 21-23 | `self` | Use secrets.compare_digest for the token check. |
+| `ConstantTimeCompareTest.test_the_comparison_is_not_plain_equality` | 25-27 | `self` | Do not compare the token with plain equality. |
+| `ConstantTimeCompareTest.test_the_comparison_receives_both_sides_in_full` | 29-34 | `self` | Pass the full header token and the full stored token. |
+
+### `test_docs.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tracked_files` | 56-65 | none | Yield every file the leak scan should inspect. |
+| `NoLeaksTest.test_no_file_carries_an_environment_value` | 71-85 | `self` | Flag private addresses, paths and tokens in tracked files. |
+| `NoLeaksTest.test_no_env_file_is_tracked` | 87-92 | `self` | Require the real .env to stay out of the tree. |
+| `NoLeaksTest.test_a_token_file_is_gitignored` | 94-97 | `self` | Ignore .env in git. |
+| `DocsTest.test_setup_docs_tag_every_step` | 103-112 | `self` | Tag each setup step with its owner. |
+| `DocsTest.test_every_doc_exists` | 114-120 | `self` | Require every declared document to exist. |
+| `DocsTest.test_the_readme_links_every_doc` | 122-135 | `self` | Link every documentation file from the README. |
+| `DocsTest.test_the_human_only_list_exists` | 137-142 | `self` | Keep the human-only handover list in the agent setup doc. |
+
+### `test_env_example.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `documented_keys` | 12-21 | none | Return the setting names listed in .env.example. |
+| `EnvExampleTest.test_it_exists_and_carries_no_deployment_value` | 33-52 | `self` | Refuse any deployment value in the example file. |
+| `EnvExampleTest.test_every_setting_the_proxy_reads_is_documented` | 54-62 | `self` | Document every setting the proxy reads. |
+| `EnvExampleTest.test_the_required_settings_are_marked_required` | 64-74 | `self` | Mark the token and the bsk path as required. |
+| `EnvExampleTest.test_the_example_is_not_gitignored` | 76-80 | `self` | Keep the example tracked and the real .env ignored. |
+
+### `test_install_carryover.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `_extract_blocks` | 20-30 | `text: str` | Extract the env loader and writer blocks from the installer. |
+| `EnvCarryOverTest.setUp` | 36-47 | `self` | Create a temporary install and source env. |
+| `EnvCarryOverTest.build_env` | 49-72 | `self` | Run the installer's loader and writer in a sandbox. |
+| `EnvCarryOverTest.test_every_setting_and_unknown_key_reach_the_installed_file` | 74-81 | `self` | Preserve known settings and unknown keys in .env. |
+| `EnvCarryOverTest.test_the_file_is_written_with_mode_600` | 83-87 | `self` | Write the installed .env with mode 600. |
+| `EnvCarryOverTest.test_an_exported_value_overrides_the_file` | 89-115 | `self` | Let an exported value override the source .env. |
+
+### `test_install_envfile.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `run` | 13-24 | `args, env=None` | Run the installer with the ambient BSK settings removed. |
+| `InstallFromEnvFileTest.setUp` | 30-41 | `self` | Create a filled .env for each test. |
+| `InstallFromEnvFileTest.test_it_reads_the_token_and_the_bsk_path_from_the_file` | 43-48 | `self` | Read the token, bind, port and bsk path from .env. |
+| `InstallFromEnvFileTest.test_an_exported_value_still_wins_over_the_file` | 50-57 | `self` | Let an exported value override the file. |
+| `InstallFromEnvFileTest.test_a_missing_file_with_no_exported_token_fails_clearly` | 59-66 | `self` | Fail clearly when the env file is absent and has no token. |
+| `InstallFromEnvFileTest.test_the_example_alone_is_not_a_usable_configuration` | 68-73 | `self` | Fail when only the shipped example is supplied. |
+| `InstallFromEnvFileTest.test_a_quoted_value_is_accepted` | 75-81 | `self` | Accept a quoted token in the env file. |
+| `InstallFromEnvFileTest.test_a_comment_and_a_blank_line_are_ignored` | 83-91 | `self` | Ignore blank lines and comments in the env file. |
+| `InstallFromEnvFileTest.test_a_crlf_env_file_is_handled` | 93-101 | `self` | Accept an env file copied from Windows with CRLF. |
+
+### `test_installer.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `run` | 13-26 | `args, env=None` | Run the installer without ambient BSK settings. |
+| `InstallerTest.test_refuses_without_a_token` | 32-36 | `self` | Refuse an install without a token. |
+| `InstallerTest.test_refuses_a_short_token` | 38-45 | `self` | Refuse a token shorter than 16 characters. |
+| `InstallerTest.test_refuses_without_a_bsk_path` | 47-51 | `self` | Refuse an install without the bsk path. |
+| `InstallerTest.test_refuses_a_bsk_path_that_is_not_executable` | 53-63 | `self` | Refuse a bsk path that is not executable. |
+| `InstallerTest.test_a_dry_run_with_valid_inputs_succeeds_and_writes_nothing` | 65-79 | `self` | Accept valid dry-run inputs without installing a unit. |
+| `InstallerTest.test_the_script_has_no_carriage_returns` | 81-88 | `self` | Refuse a CRLF copy of the installer. |
+| `InstallerTest.test_an_unknown_argument_is_refused` | 90-97 | `self` | Refuse an unknown installer argument. |
+| `InstallerTest.test_it_installs_the_package_and_config_json` | 99-104 | `self` | Copy the package and config.json beside the launcher. |
+
+### `test_leak_guard.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `LeakGuardTest.test_each_probe_is_flagged_by_the_matching_rule` | 31-44 | `self` | Flag every probe with the rule it names. |
+| `LeakGuardTest.test_documented_placeholders_are_not_flagged` | 46-64 | `self` | Do not flag documented loopback and wildcard placeholders. |
+| `LeakGuardTest.test_the_allowed_list_covers_the_documented_addresses` | 66-69 | `self` | Keep the documented placeholder addresses allowed. |
+
+### `test_proxy.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ProxyServer.__init__` | 19-25 | `self, env, fake_bsk=None` | Store the environment and the optional fake bsk path. |
+| `ProxyServer.__enter__` | 27-53 | `self` | Start the proxy and wait until it prints its port. |
+| `ProxyServer.__exit__` | 55-65 | `self, *exc` | Stop the proxy process and close its pipes. |
+| `ProxyServer.request` | 67-88 | `self, method, path, body=None, token='t' * 24` | Send one HTTP request and decode its JSON reply. |
+| `ProxyServer.get_json` | 90-92 | `self, path, **kw` | Send a GET request and return its JSON body. |
+| `ProxyServer.post_json` | 94-96 | `self, body, token='t' * 24` | Send a POST request to the command endpoint. |
+| `AuthTest.test_health_answers_without_auth` | 102-108 | `self` | Answer /health without a token. |
+| `AuthTest.test_post_without_token_is_rejected` | 110-118 | `self` | Reject a POST that carries no bearer token. |
+| `AuthTest.test_wrong_token_is_rejected` | 120-127 | `self` | Reject a POST with the wrong bearer token. |
+| `AuthTest.test_proxy_refuses_to_start_without_a_token` | 129-143 | `self` | Refuse to start when the token is empty. |
+| `AuthTest.test_proxy_refuses_a_short_token` | 145-158 | `self` | Refuse to start when the token is too short. |
+
+### `test_runtime.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `make_fake` | 15-22 | `script: str` | Write an executable shell script and return its path. |
+| `DaemonDiagnosisTest.test_breakaway_error_carries_a_hint` | 28-43 | `self` | Return the daemon hint for the Windows breakaway error. |
+| `DaemonDiagnosisTest.test_a_plain_failure_carries_no_hint` | 45-57 | `self` | Leave hint out for a plain browser failure. |
+| `DaemonDiagnosisTest.test_success_passes_stdout_through` | 59-68 | `self` | Pass stdout through on a successful call. |
+| `DaemonDiagnosisTest.test_the_child_never_gets_auto_start` | 70-80 | `self` | Export BSK_AUTO_START=0 to every child. |
+| `DaemonDiagnosisTest.test_a_missing_binary_is_reported_not_raised` | 82-90 | `self` | Report a missing bsk binary without raising. |
+| `DaemonDiagnosisTest.test_unknown_command_returns_400_and_never_runs_the_binary` | 92-106 | `self` | Refuse an unknown command before starting the binary. |
+| `StructuredReplyTest.test_a_bsk_json_error_is_passed_through_with_its_fields` | 112-137 | `self` | Forward every structured error field from bsk. |
+| `StructuredReplyTest.test_request_id_and_target_are_audited_without_payload` | 139-172 | `self` | Audit the request id and dialog target, never the payload. |
+| `StructuredReplyTest.test_proxy_level_errors_carry_a_code_and_request_id` | 174-187 | `self` | Carry errorCode and requestId on proxy-level errors. |
+| `StructuredReplyTest.test_output_is_capped_and_marked_when_it_exceeds_the_limit` | 189-204 | `self` | Cap stdout and mark the reply when it is truncated. |
+
+### `test_uninstaller.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `run` | 13-26 | `args, env=None, script=SCRIPT` | Run the uninstaller with the ambient BSK settings removed. |
+| `UninstallerTest.test_the_script_exists_and_is_ported` | 32-42 | `self` | Require the script and Unix line endings. |
+| `UninstallerTest.test_a_dry_run_lists_what_it_would_remove_and_touches_nothing` | 44-59 | `self` | Print a removal plan without deleting anything. |
+| `UninstallerTest.test_it_refuses_a_directory_that_does_not_look_like_an_install` | 61-71 | `self` | Refuse a directory that lacks the bridge launcher. |
+| `UninstallerTest.test_it_refuses_a_dangerous_directory` | 73-79 | `self` | Refuse the obvious dangerous install directories. |
+| `UninstallerTest.test_an_unknown_argument_is_refused` | 81-88 | `self` | Refuse an unknown uninstaller argument. |
+| `UninstallerTest.test_keep_files_skips_the_removal` | 90-99 | `self` | Skip file removal when --keep-files is given. |
+<!-- agents-index:end -->
