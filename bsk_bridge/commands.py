@@ -40,7 +40,7 @@ from .commands_dialogs import (
     _operation_await,
     _operation_cancel,
 )
-from .commands_tabs import tabs
+from .commands_tabs import _tab_borrow, _tab_return, tabs
 from .validation import BadRequestError
 
 CommandBuilder = Callable[[Mapping[str, object]], list[str]]
@@ -52,6 +52,8 @@ _COMMANDS: dict[str, CommandBuilder] = {
     "browsers": _browsers,
     "logs": _logs,
     "tabs": tabs,
+    "tab borrow": _tab_borrow,
+    "tab return": _tab_return,
     "session start": _session_start,
     "session list": _session_list,
     "session stop": _session_stop,

@@ -13,6 +13,8 @@ from collections.abc import Mapping, Sequence
 from typing import cast
 
 SESSION_RE: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$")
+TAB_ID_RE: re.Pattern[str] = re.compile(r"^[1-9][0-9]{0,18}$")
+_MAX_TAB_ID: int = 2**63 - 1
 
 
 class BadRequestError(Exception):
@@ -72,6 +74,26 @@ def optional_sid(body: Mapping[str, object]) -> str | None:
     if value is None or value == "":
         return None
     return sid(body)
+
+
+def tab_id(body: Mapping[str, object]) -> int:
+    """Return a positive 64-bit browser tab id."""
+    value = body.get("tabId")
+    if value is None or value == "":
+        raise BadRequestError("'tabId' is required")
+    if isinstance(value, bool):
+        raise BadRequestError("'tabId' must be a positive integer")
+    if isinstance(value, int):
+        if value <= 0 or value > _MAX_TAB_ID:
+            raise BadRequestError("'tabId' must be a positive 64-bit integer")
+        return value
+    text = str(value)
+    if not TAB_ID_RE.fullmatch(text):
+        raise BadRequestError("'tabId' must be a positive integer")
+    number = int(text)
+    if number > _MAX_TAB_ID:
+        raise BadRequestError("'tabId' must be a positive 64-bit integer")
+    return number
 
 
 def sess(body: Mapping[str, object], base: Sequence[str]) -> list[str]:

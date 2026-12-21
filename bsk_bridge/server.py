@@ -13,7 +13,7 @@ from .commands import build_argv
 from .runner import BskRunner
 from .validation import BadRequestError
 
-TARGET_FIELDS: tuple[str, ...] = ("dialogId", "operationId")
+TARGET_FIELDS: tuple[str, ...] = ("dialogId", "operationId", "tabId")
 
 
 class BridgeServer(ThreadingHTTPServer):

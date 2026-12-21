@@ -44,6 +44,31 @@ test("exec forwards extra fields in the body", async () => {
   assert.equal(sent.url, "https://example.com");
 });
 
+test("exec forwards tab borrow and tab return", async () => {
+  const borrowed = await client.exec("tab borrow", {
+    sessionId: "s1",
+    tabId: 7,
+    timeoutMs: 5000,
+  });
+  assert.equal(borrowed.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "tab borrow",
+    sessionId: "s1",
+    tabId: 7,
+    timeoutMs: 5000,
+  });
+  const returned = await client.exec("tab return", {
+    sessionId: "s1",
+    tabId: 7,
+  });
+  assert.equal(returned.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "tab return",
+    sessionId: "s1",
+    tabId: 7,
+  });
+});
+
 test("a refused command throws with the proxy message", async () => {
   await assert.rejects(() => client.exec("status", { _force: "refused" }), /unknown command/);
 });

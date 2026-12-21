@@ -107,6 +107,18 @@
 | `InteractionAllowlistTest.test_session_stop_validates_the_session` | 270-277 | `self` | Validate the session id for session stop. |
 | `InteractionAllowlistTest.test_open_and_navigate_refuse_flag_shaped_values` | 279-292 | `self` | Refuse flag-shaped URL, scope and context values. |
 
+### `test_allowlist_tabs.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `TabAllowlistTest.test_tab_borrow_builds_the_expected_argv` | 12-41 | `self` | Build tab borrow with a JSON reply. |
+| `TabAllowlistTest.test_tab_borrow_accepts_a_bounded_timeout` | 43-73 | `self` | Forward a confirmation timeout inside the allowed range. |
+| `TabAllowlistTest.test_tab_borrow_validates_the_tab_id` | 75-83 | `self` | Refuse a tab id that is not a positive 64-bit integer. |
+| `TabAllowlistTest.test_tab_borrow_requires_a_session` | 85-90 | `self` | Require a valid session id for tab borrow. |
+| `TabAllowlistTest.test_tab_commands_ignore_confirmation_bypass_fields` | 92-109 | `self` | Never forward a confirmation bypass to bsk. |
+| `TabAllowlistTest.test_tab_return_builds_the_expected_argv` | 111-140 | `self` | Build tab return with a JSON reply. |
+| `TabAllowlistTest.test_tab_return_validates_ids` | 142-151 | `self` | Refuse an invalid tab id or a missing session. |
+
 ### `test_auth_timing.py`
 
 | Function | Lines | Parameters | Description |
@@ -217,6 +229,7 @@
 | `StructuredReplyTest.test_request_id_and_target_are_audited_without_payload` | 139-172 | `self` | Audit the request id and dialog target, never the payload. |
 | `StructuredReplyTest.test_proxy_level_errors_carry_a_code_and_request_id` | 174-187 | `self` | Carry errorCode and requestId on proxy-level errors. |
 | `StructuredReplyTest.test_output_is_capped_and_marked_when_it_exceeds_the_limit` | 189-204 | `self` | Cap stdout and mark the reply when it is truncated. |
+| `StructuredReplyTest.test_borrow_unknown_outcome_is_forwarded_and_audited` | 206-249 | `self` | Forward borrow_outcome_unknown and audit the tab id. |
 
 ### `test_uninstaller.py`
 

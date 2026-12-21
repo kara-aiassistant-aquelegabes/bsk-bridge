@@ -59,13 +59,15 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `tabs` | 10-12 | `body: Mapping[str, object]` | List the tabs visible to a session. |
+| `tabs` | 12-14 | `body: Mapping[str, object]` | List the tabs visible to a session. |
+| `_tab_borrow` | 17-30 | `body: Mapping[str, object]` | Borrow a user tab into the session's Agent Window. |
+| `_tab_return` | 33-42 | `body: Mapping[str, object]` | Return a borrowed user tab to its origin window. |
 
 ### `commands.py`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `build_argv` | 83-94 | `command: str, body: Mapping[str, object]` | Turn a request body into an argv for bsk. |
+| `build_argv` | 85-96 | `command: str, body: Mapping[str, object]` | Turn a request body into an argv for bsk. |
 
 ### `config.py`
 
@@ -112,15 +114,16 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `_clean_flagless` | 22-31 | `value: object, field: str, limit: int` | Validate one value passed as its own argv element. |
-| `flagless` | 34-43 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return a required value that must not read as a flag. |
-| `optional_flagless` | 46-55 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return an optional value, refusing one that reads as a flag. |
-| `sid` | 58-66 | `body: Mapping[str, object]` | Return a validated session id. |
-| `optional_sid` | 69-74 | `body: Mapping[str, object]` | Return a validated session id when the body carries one. |
-| `sess` | 77-83 | `body: Mapping[str, object], base: Sequence[str]` | Append the optional session argument to one command argv. |
-| `text_arg` | 86-101 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return free text that may be empty but not read as a flag. |
-| `csv_arg` | 104-121 | `body: Mapping[str, object], field: str, limit: int = 512` | Return an optional comma-separated filter. |
-| `with_json` | 124-129 | `args: Sequence[str], body: Mapping[str, object]` | Append --json when the caller asks for the JSON envelope. |
-| `json_arg` | 132-144 | `body: Mapping[str, object], field: str` | Return one JSON payload re-serialised as a compact argument. |
-| `bounded_int` | 147-160 | `body: Mapping[str, object], field: str, low: int, high: int` | Read an integer from the body and check its bounds. |
+| `_clean_flagless` | 24-33 | `value: object, field: str, limit: int` | Validate one value passed as its own argv element. |
+| `flagless` | 36-45 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return a required value that must not read as a flag. |
+| `optional_flagless` | 48-57 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return an optional value, refusing one that reads as a flag. |
+| `sid` | 60-68 | `body: Mapping[str, object]` | Return a validated session id. |
+| `optional_sid` | 71-76 | `body: Mapping[str, object]` | Return a validated session id when the body carries one. |
+| `tab_id` | 79-96 | `body: Mapping[str, object]` | Return a positive 64-bit browser tab id. |
+| `sess` | 99-105 | `body: Mapping[str, object], base: Sequence[str]` | Append the optional session argument to one command argv. |
+| `text_arg` | 108-123 | `body: Mapping[str, object], field: str, limit: int = 2048` | Return free text that may be empty but not read as a flag. |
+| `csv_arg` | 126-143 | `body: Mapping[str, object], field: str, limit: int = 512` | Return an optional comma-separated filter. |
+| `with_json` | 146-151 | `args: Sequence[str], body: Mapping[str, object]` | Append --json when the caller asks for the JSON envelope. |
+| `json_arg` | 154-166 | `body: Mapping[str, object], field: str` | Return one JSON payload re-serialised as a compact argument. |
+| `bounded_int` | 169-182 | `body: Mapping[str, object], field: str, low: int, high: int` | Read an integer from the body and check its bounds. |
 <!-- agents-index:end -->
