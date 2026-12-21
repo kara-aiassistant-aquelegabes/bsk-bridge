@@ -16,9 +16,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Kept in step with ALLOWED_COMMANDS in bsk-pyproxy.py. A command missing here
-// fails before the request leaves this process, which is a second wall in front
-// of the proxy's own allowlist, not a replacement for it.
+// Kept in step with ALLOWED_COMMANDS in bsk_bridge/commands.py. A command
+// missing here fails before the request leaves this process, which is a second
+// wall in front of the proxy's own allowlist, not a replacement for it.
 export const ALLOWED_COMMANDS = Object.freeze([
   "doctor",
   "status",
@@ -40,6 +40,7 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "close session",
   "click",
   "fill",
+  "press",
   "read",
   "extract discover",
   "extract table",

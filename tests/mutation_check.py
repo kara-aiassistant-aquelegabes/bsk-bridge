@@ -43,6 +43,18 @@ MUTATIONS = [
         "if not self._authorized():",
         "if False:",
     ),
+    (
+        "tab ownership check removed",
+        "bsk_bridge/server.py",
+        "if tab not in owned:",
+        "if False:",
+    ),
+    (
+        "tab ownership preflight skipped",
+        "bsk_bridge/server.py",
+        "if command not in TAB_TARGETED_COMMANDS:",
+        "if True:",
+    ),
 ]
 
 _ROOT_FILES = (

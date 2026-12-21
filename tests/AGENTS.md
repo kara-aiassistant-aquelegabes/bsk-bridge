@@ -39,9 +39,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `_copy_repo` | 65-73 | `work: Path` | Copy the source and fixtures the suite reads into one tree. |
-| `run_suite` | 76-102 | `target: str \| None = None, source: str \| None = None` | Run the suite in a fresh copy, optionally with a mutation. |
-| `main` | 105-132 | none | Run the baseline and every mutation, reporting survivors. |
+| `_copy_repo` | 77-85 | `work: Path` | Copy the source and fixtures the suite reads into one tree. |
+| `run_suite` | 88-114 | `target: str \| None = None, source: str \| None = None` | Run the suite in a fresh copy, optionally with a mutation. |
+| `main` | 117-144 | none | Run the baseline and every mutation, reporting survivors. |
 
 ### `openaccount.test.mjs`
 
@@ -106,6 +106,40 @@
 | `InteractionAllowlistTest.test_close_accepts_a_scope_but_not_both_identifiers` | 255-268 | `self` | Accept one close target and refuse both. |
 | `InteractionAllowlistTest.test_session_stop_validates_the_session` | 270-277 | `self` | Validate the session id for session stop. |
 | `InteractionAllowlistTest.test_open_and_navigate_refuse_flag_shaped_values` | 279-292 | `self` | Refuse flag-shaped URL, scope and context values. |
+
+### `test_allowlist_press.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `client_commands` | 13-19 | none | Read the command names from the client allowlist. |
+| `PressAllowlistTest.test_press_with_a_reference_builds_the_expected_argv` | 25-40 | `self` | Put the key first and target with a VOM reference. |
+| `PressAllowlistTest.test_press_with_a_selector_builds_the_expected_argv` | 42-50 | `self` | Target press with a CSS selector. |
+| `PressAllowlistTest.test_press_without_a_target_builds_the_expected_argv` | 52-57 | `self` | Allow an untargeted key for the active page. |
+| `PressAllowlistTest.test_press_forwards_popup_tracking_and_observation` | 59-80 | `self` | Forward the popup flag and observation in bsk order. |
+| `PressAllowlistTest.test_press_omits_false_popup_tracking` | 82-94 | `self` | Leave the popup flag out when it is false or absent. |
+| `PressAllowlistTest.test_press_forwards_action_options` | 96-125 | `self` | Forward context, expectation and json to press. |
+| `PressAllowlistTest.test_press_requires_a_key_and_a_session` | 127-137 | `self` | Refuse press without a key, a session or a valid session. |
+| `PressAllowlistTest.test_press_refuses_flag_shaped_key_and_options` | 139-148 | `self` | Refuse flag-shaped key, selector or observation. |
+| `PressAllowlistTest.test_press_refuses_nul_and_an_overlong_key` | 150-155 | `self` | Refuse a NUL byte or an overlong key name. |
+| `PressAllowlistTest.test_press_refuses_an_invalid_ref_or_both_targets` | 157-171 | `self` | Refuse a malformed ref or both targets together. |
+| `PressAllowlistTest.test_press_forwards_tab_id_after_the_session` | 173-182 | `self` | Pass --tab-id after --session to target one task tab. |
+| `FillNoClearTest.test_fill_forwards_no_clear_when_truthy` | 188-234 | `self` | Append --no-clear before the action options. |
+| `FillNoClearTest.test_fill_leaves_no_clear_out_when_absent_or_false` | 236-265 | `self` | Keep the replace behavior when noClear is absent or false. |
+| `ClientAllowlistTest.test_press_is_in_the_proxy_allowlist` | 271-273 | `self` | Expose press in the Python command registry. |
+| `ClientAllowlistTest.test_client_and_proxy_allowlists_are_equal` | 275-280 | `self` | Keep the client list equal to the proxy registry. |
+
+### `test_allowlist_tab_targeting.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `TabTargetingAllowlistTest.test_tab_targeted_commands_is_exactly_the_expected_set` | 224-246 | `self` | Pin the 14 commands that forward --tab-id. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_forwards_a_numeric_tab_id` | 248-253 | `self` | Insert --tab-id after --session for each command. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_accepts_a_string_tab_id` | 255-260 | `self` | Accept a numeric string tabId and pass the same argv. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_is_unchanged_without_a_tab_id` | 262-270 | `self` | Keep the argv identical without a tabId. |
+| `TabTargetingAllowlistTest.test_tab_id_validation_rejects_bad_values` | 272-280 | `self` | Refuse a tabId that is not a positive 64-bit integer. |
+| `TabTargetingAllowlistTest.test_tab_id_requires_a_session` | 282-292 | `self` | Refuse tabId without a sessionId on every command. |
+| `TabTargetingAllowlistTest.test_commands_without_tab_targeting_ignore_tab_id` | 294-328 | `self` | Never forward --tab-id for commands outside the set. |
+| `TabTargetingAllowlistTest.test_validation_helpers_handle_absent_and_present_tab_ids` | 330-344 | `self` | Treat missing or empty tabId as absent in the helpers. |
 
 ### `test_allowlist_tabs.py`
 
@@ -202,34 +236,42 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProxyServer.__init__` | 19-25 | `self, env, fake_bsk=None` | Store the environment and the optional fake bsk path. |
-| `ProxyServer.__enter__` | 27-53 | `self` | Start the proxy and wait until it prints its port. |
-| `ProxyServer.__exit__` | 55-65 | `self, *exc` | Stop the proxy process and close its pipes. |
-| `ProxyServer.request` | 67-88 | `self, method, path, body=None, token='t' * 24` | Send one HTTP request and decode its JSON reply. |
-| `ProxyServer.get_json` | 90-92 | `self, path, **kw` | Send a GET request and return its JSON body. |
-| `ProxyServer.post_json` | 94-96 | `self, body, token='t' * 24` | Send a POST request to the command endpoint. |
-| `AuthTest.test_health_answers_without_auth` | 102-108 | `self` | Answer /health without a token. |
-| `AuthTest.test_post_without_token_is_rejected` | 110-118 | `self` | Reject a POST that carries no bearer token. |
-| `AuthTest.test_wrong_token_is_rejected` | 120-127 | `self` | Reject a POST with the wrong bearer token. |
-| `AuthTest.test_proxy_refuses_to_start_without_a_token` | 129-143 | `self` | Refuse to start when the token is empty. |
-| `AuthTest.test_proxy_refuses_a_short_token` | 145-158 | `self` | Refuse to start when the token is too short. |
+| `make_fake` | 18-25 | `script` | Write an executable shell script and return its path. |
+| `make_tab_fake` | 28-44 | `log_file, marker, tabs_stdout, main_stdout='main ok'` | Build a fake bsk that logs argv and answers the tab list. |
+| `ProxyServer.__init__` | 50-56 | `self, env, fake_bsk=None` | Store the environment and the optional fake bsk path. |
+| `ProxyServer.__enter__` | 58-84 | `self` | Start the proxy and wait until it prints its port. |
+| `ProxyServer.__exit__` | 86-96 | `self, *exc` | Stop the proxy process and close its pipes. |
+| `ProxyServer.request` | 98-119 | `self, method, path, body=None, token='t' * 24` | Send one HTTP request and decode its JSON reply. |
+| `ProxyServer.get_json` | 121-123 | `self, path, **kw` | Send a GET request and return its JSON body. |
+| `ProxyServer.post_json` | 125-127 | `self, body, token='t' * 24` | Send a POST request to the command endpoint. |
+| `AuthTest.test_health_answers_without_auth` | 133-139 | `self` | Answer /health without a token. |
+| `AuthTest.test_post_without_token_is_rejected` | 141-149 | `self` | Reject a POST that carries no bearer token. |
+| `AuthTest.test_wrong_token_is_rejected` | 151-158 | `self` | Reject a POST with the wrong bearer token. |
+| `AuthTest.test_proxy_refuses_to_start_without_a_token` | 160-174 | `self` | Refuse to start when the token is empty. |
+| `AuthTest.test_proxy_refuses_a_short_token` | 176-189 | `self` | Refuse to start when the token is too short. |
+| `TabPreflightTest.test_an_owned_agent_tab_runs_preflight_then_the_command` | 195-222 | `self` | Run the ownership check first, then the command. |
+| `TabPreflightTest.test_a_user_or_foreign_tab_is_refused_and_never_runs` | 224-259 | `self` | Return 403 tab_not_owned for a foreign or user tab. |
+| `TabPreflightTest.test_a_preflight_failure_propagates_and_never_runs` | 261-293 | `self` | Forward bsk's error when the ownership check itself fails. |
+| `TabPreflightTest.test_borrow_and_calls_without_a_tab_id_skip_the_preflight` | 295-330 | `self` | Never preflight borrow, a plain command or an ignored id. |
 
 ### `test_runtime.py`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `make_fake` | 15-22 | `script: str` | Write an executable shell script and return its path. |
-| `DaemonDiagnosisTest.test_breakaway_error_carries_a_hint` | 28-43 | `self` | Return the daemon hint for the Windows breakaway error. |
-| `DaemonDiagnosisTest.test_a_plain_failure_carries_no_hint` | 45-57 | `self` | Leave hint out for a plain browser failure. |
-| `DaemonDiagnosisTest.test_success_passes_stdout_through` | 59-68 | `self` | Pass stdout through on a successful call. |
-| `DaemonDiagnosisTest.test_the_child_never_gets_auto_start` | 70-80 | `self` | Export BSK_AUTO_START=0 to every child. |
-| `DaemonDiagnosisTest.test_a_missing_binary_is_reported_not_raised` | 82-90 | `self` | Report a missing bsk binary without raising. |
-| `DaemonDiagnosisTest.test_unknown_command_returns_400_and_never_runs_the_binary` | 92-106 | `self` | Refuse an unknown command before starting the binary. |
-| `StructuredReplyTest.test_a_bsk_json_error_is_passed_through_with_its_fields` | 112-137 | `self` | Forward every structured error field from bsk. |
-| `StructuredReplyTest.test_request_id_and_target_are_audited_without_payload` | 139-172 | `self` | Audit the request id and dialog target, never the payload. |
-| `StructuredReplyTest.test_proxy_level_errors_carry_a_code_and_request_id` | 174-187 | `self` | Carry errorCode and requestId on proxy-level errors. |
-| `StructuredReplyTest.test_output_is_capped_and_marked_when_it_exceeds_the_limit` | 189-204 | `self` | Cap stdout and mark the reply when it is truncated. |
-| `StructuredReplyTest.test_borrow_unknown_outcome_is_forwarded_and_audited` | 206-249 | `self` | Forward borrow_outcome_unknown and audit the tab id. |
+| `DaemonDiagnosisTest.test_breakaway_error_carries_a_hint` | 20-35 | `self` | Return the daemon hint for the Windows breakaway error. |
+| `DaemonDiagnosisTest.test_a_plain_failure_carries_no_hint` | 37-49 | `self` | Leave hint out for a plain browser failure. |
+| `DaemonDiagnosisTest.test_success_passes_stdout_through` | 51-60 | `self` | Pass stdout through on a successful call. |
+| `DaemonDiagnosisTest.test_the_child_never_gets_auto_start` | 62-72 | `self` | Export BSK_AUTO_START=0 to every child. |
+| `DaemonDiagnosisTest.test_a_missing_binary_is_reported_not_raised` | 74-82 | `self` | Report a missing bsk binary without raising. |
+| `DaemonDiagnosisTest.test_unknown_command_returns_400_and_never_runs_the_binary` | 84-98 | `self` | Refuse an unknown command before starting the binary. |
+| `StructuredReplyTest.test_a_bsk_json_error_is_passed_through_with_its_fields` | 104-129 | `self` | Forward every structured error field from bsk. |
+| `StructuredReplyTest.test_request_id_and_target_are_audited_without_payload` | 131-164 | `self` | Audit the request id and dialog target, never the payload. |
+| `StructuredReplyTest.test_proxy_level_errors_carry_a_code_and_request_id` | 166-179 | `self` | Carry errorCode and requestId on proxy-level errors. |
+| `StructuredReplyTest.test_output_is_capped_and_marked_when_it_exceeds_the_limit` | 181-196 | `self` | Cap stdout and mark the reply when it is truncated. |
+| `StructuredReplyTest.test_borrow_unknown_outcome_is_forwarded_and_audited` | 198-241 | `self` | Forward borrow_outcome_unknown and audit the tab id. |
+| `TabPreflightFailureTest.test_a_malformed_tab_list_fails_closed` | 247-278 | `self` | Report tab_check_failed for output outside the tab shape. |
+| `TabPreflightFailureTest.test_a_truncated_tab_list_fails_closed` | 280-311 | `self` | Treat a capped tab list as unreadable, never as ownership. |
+| `TabPreflightFailureTest.test_preflight_refusals_are_audited_with_target_and_code` | 313-348 | `self` | Audit tab_not_owned and tab_check_failed with targetId. |
 
 ### `test_uninstaller.py`
 

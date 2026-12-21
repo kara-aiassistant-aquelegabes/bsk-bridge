@@ -51,6 +51,58 @@ def _apply_bsk_error(parsed: Mapping[str, object], result: Reply) -> None:
                 result["dispatched"] = data["dispatched"]
 
 
+TAB_AGENT_SCOPE: str = "agent"
+
+
+def tab_check_args(session_id: str) -> list[str]:
+    """Build the agent-scoped tab list used as ownership preflight."""
+    return [
+        "tab",
+        "list",
+        "--session",
+        session_id,
+        "--scope",
+        TAB_AGENT_SCOPE,
+        "--json",
+    ]
+
+
+def owned_tab_ids(reply: Mapping[str, object]) -> set[int] | None:
+    """Return the agent-owned tab ids from a tab list reply.
+
+    Return None when the output was truncated or does not match the
+    expected {"tabs":[{"tab_id":N,"scope":"agent"}]} shape, so the
+    caller fails closed instead of guessing ownership.
+    """
+    if reply.get("stdoutTruncated"):
+        return None
+    stdout = reply.get("stdout")
+    if not isinstance(stdout, str):
+        return None
+    try:
+        parsed: object = json.loads(stdout)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    tabs = parsed.get("tabs")
+    if not isinstance(tabs, list):
+        return None
+    owned: set[int] = set()
+    for entry in tabs:
+        if not isinstance(entry, dict):
+            return None
+        tab = entry.get("tab_id")
+        scope = entry.get("scope")
+        if isinstance(tab, bool) or not isinstance(tab, int):
+            return None
+        if not isinstance(scope, str):
+            return None
+        if scope == TAB_AGENT_SCOPE:
+            owned.add(tab)
+    return owned
+
+
 class BskRunner:
     """Serialize child-process limits and run one bsk call at a time."""
 

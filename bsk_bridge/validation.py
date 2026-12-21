@@ -96,6 +96,28 @@ def tab_id(body: Mapping[str, object]) -> int:
     return number
 
 
+def optional_tab_id(body: Mapping[str, object]) -> int | None:
+    """Return a validated tab id when the body carries one."""
+    value = body.get("tabId")
+    if value is None or value == "":
+        return None
+    return tab_id(body)
+
+
+def tab_args(body: Mapping[str, object]) -> list[str]:
+    """Return the --tab-id flag when the body targets one task tab.
+
+    A task tab lives inside a session, so a body that sets tabId
+    without a sessionId is refused before any child starts.
+    """
+    tab = optional_tab_id(body)
+    if tab is None:
+        return []
+    if optional_sid(body) is None:
+        raise BadRequestError("'sessionId' is required when 'tabId' is set")
+    return ["--tab-id", str(tab)]
+
+
 def sess(body: Mapping[str, object], base: Sequence[str]) -> list[str]:
     """Append the optional session argument to one command argv."""
     args = list(base)

@@ -119,9 +119,47 @@ such as `@e12` with `contextId` from the sync reply. A reference is tied to the 
 navigation or a replaced page, sync again and use the new reference. `selector` and `ref` are
 mutually exclusive.
 
+`press sessionId=<id> key=<key>` sends one key, such as `Escape`, `Enter`, `Tab` or a shortcut
+like `Ctrl+Alt+Left`; the key must not start with `-`. Pass `ref` or `selector` to target an
+element, or omit both for an untargeted key. `noPopupTracking=1` forwards
+`--no-popup-tracking`. A targeted press after `sync` carries the `contextId` from the sync
+reply, like `click`; an untargeted press needs `observation` from the latest `sync` reply,
+because bsk's strict observation check rejects an untargeted key without one. `fill` replaces
+the target text by default: pass `noClear=1` to append at the end instead (`--no-clear`), which
+controlled inputs need when a clearing fill triggers a re-render.
+
 For a stuck automation session, inspect `session list json=1` and `tabs sessionId=<id> json=1`,
 then close only the caller's scope with `close scope=<scope>`. `close --all` is not exposed. User
 tabs are not closed by a session stop.
+
+### Task-tab targeting **[agent]**
+
+A page can open another tab while the session keeps the original. List the tabs visible to the
+session with `tabs sessionId=<id> json=1` and read each entry's `tab_id` and `scope`. A task
+tab the session owns has `scope: "agent"`; a user tab in a normal window has `scope: "user"`.
+
+Pass `tabId` together with `sessionId` to target one agent-owned task tab. The bridge accepts
+it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `read`,
+`extract discover`, `extract table`, `debug start`, `debug requests`, `debug request` and
+`debug stop`. The id is a positive 64-bit integer, numeric or as a decimal string. Without
+`sessionId` the call is refused. Omitting `tabId` keeps the default behaviour: the command
+acts on the active tab.
+
+For example, a click on a page opens a PDF in a new agent tab Y while the original page stays
+open in tab X. Read the tabs, then return to the original tab and keep working on it:
+
+```bash
+node bsk-client.mjs tabs sessionId=<id> json=1
+node bsk-client.mjs observe sessionId=<id> tabId=<X>
+node bsk-client.mjs click sessionId=<id> tabId=<X> selector="a.link"
+```
+
+The bridge checks ownership before running the command with `tab list --session <id> --scope
+agent --json`. A `tabId` outside the session's agent tabs, including a `scope: "user"` tab or
+a tab from another session, is refused with HTTP 403 and `errorCode: tab_not_owned`; the
+command does not run. If the check cannot read the tab list, the reply carries
+`errorCode: tab_check_failed` and the command does not run either. User tabs remain reachable
+only through `tab borrow`.
 
 ### User tabs **[agent]**
 
@@ -189,4 +227,6 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `confirmation_ui_unavailable` | No eligible user window page is selected | human (select an ordinary http(s) page in a normal window, then retry once) |
 | `incognito_borrow_disabled` | Session and tab use different incognito modes | agent (use a matching session) |
 | `borrow_in_progress`, `borrow_conflict` | Another borrow is pending or the tab conflicts | agent (inspect tabs; do not repeat) |
+| `tab_not_owned` | The tab is not in the session's agent scope | agent (list tabs; use `tab borrow` for a user tab) |
+| `tab_check_failed` | The ownership preflight could not read the tab list | agent (inspect `tabs` and the daemon, then retry once) |
 | `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |

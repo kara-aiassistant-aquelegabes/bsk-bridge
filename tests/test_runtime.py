@@ -1,25 +1,17 @@
 """Tests for how the proxy reports a bsk failure, with a fake binary."""
 
 import json
-import os
-import stat
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_proxy import ProxyServer  # noqa: E402
-
-
-def make_fake(script: str) -> Path:
-    """Write an executable shell script and return its path."""
-    fd, name = tempfile.mkstemp(prefix="fake-bsk-", suffix=".sh")
-    os.write(fd, script.encode())
-    os.close(fd)
-    path = Path(name)
-    path.chmod(path.stat().st_mode | stat.S_IEXEC)
-    return path
+from test_proxy import (  # noqa: E402
+    ProxyServer,
+    make_fake,
+    make_tab_fake,
+)
 
 
 class DaemonDiagnosisTest(unittest.TestCase):
@@ -247,6 +239,113 @@ class StructuredReplyTest(unittest.TestCase):
         self.assertEqual(entry["command"], "tab borrow")
         self.assertEqual(entry["targetId"], "7")
         self.assertEqual(entry["errorCode"], "borrow_outcome_unknown")
+
+
+class TabPreflightFailureTest(unittest.TestCase):
+    """Check the fail-closed paths of the tab ownership preflight."""
+
+    def test_a_malformed_tab_list_fails_closed(self):
+        """Report tab_check_failed for output outside the tab shape."""
+        replies = (
+            "not json",
+            '{"tabs": "nope"}',
+            '{"tabs":[{"tab_id":"x","scope":"agent"}]}',
+            '{"tabs":[{"tab_id":9}]}',
+        )
+        for reply in replies:
+            work = Path(tempfile.mkdtemp())
+            calls = work / "calls.log"
+            marker = work / "ran"
+            fake = make_tab_fake(calls, marker, reply)
+            with (
+                self.subTest(reply=reply),
+                ProxyServer(
+                    {"BSK_PROXY_TOKEN": "t" * 24},
+                    fake_bsk=fake,
+                ) as srv,
+            ):
+                code, body = srv.post_json(
+                    {"command": "read", "sessionId": "s1", "tabId": 9}
+                )
+                self.assertEqual(code, 200)
+                self.assertFalse(body["ok"])
+                self.assertEqual(body["errorCode"], "tab_check_failed")
+                self.assertTrue(body["requestId"])
+            self.assertEqual(
+                calls.read_text().splitlines(),
+                ["tab list --session s1 --scope agent --json"],
+            )
+            self.assertFalse(marker.exists(), "the main command ran")
+
+    def test_a_truncated_tab_list_fails_closed(self):
+        """Treat a capped tab list as unreadable, never as ownership."""
+        work = Path(tempfile.mkdtemp())
+        calls = work / "calls.log"
+        marker = work / "ran"
+        fake = make_fake(
+            "#!/bin/sh\n"
+            f'printf "%s\\n" "$*" >> "{calls}"\n'
+            'if [ "$1" = "tab" ] && [ "$2" = "list" ]; then\n'
+            "  python3 -c 'print(\"x\" * 5000000)'\n"
+            "  exit 0\n"
+            "fi\n"
+            f'touch "{marker}"\n'
+            "exit 0\n"
+        )
+        with ProxyServer(
+            {"BSK_PROXY_TOKEN": "t" * 24},
+            fake_bsk=fake,
+        ) as srv:
+            code, body = srv.post_json(
+                {"command": "debug stop", "sessionId": "s1", "tabId": 9}
+            )
+            self.assertEqual(code, 200)
+            self.assertFalse(body["ok"])
+            self.assertEqual(body["errorCode"], "tab_check_failed")
+            self.assertTrue(body["requestId"])
+            self.assertNotIn("stdout", body)
+        self.assertEqual(
+            calls.read_text().splitlines(),
+            ["tab list --session s1 --scope agent --json"],
+        )
+        self.assertFalse(marker.exists(), "the main command ran")
+
+    def test_preflight_refusals_are_audited_with_target_and_code(self):
+        """Audit tab_not_owned and tab_check_failed with targetId."""
+        cases = (
+            ('{"tabs":[{"tab_id":9,"scope":"user"}]}', "tab_not_owned"),
+            ("not json", "tab_check_failed"),
+        )
+        for tab_list, expected_code in cases:
+            work = Path(tempfile.mkdtemp())
+            calls = work / "calls.log"
+            marker = work / "ran"
+            audit_file = work / "audit.log"
+            fake = make_tab_fake(calls, marker, tab_list)
+            env = {
+                "BSK_PROXY_TOKEN": "t" * 24,
+                "BSK_LOG_FILE": str(audit_file),
+            }
+            with (
+                self.subTest(code=expected_code),
+                ProxyServer(env, fake_bsk=fake) as srv,
+            ):
+                _, reply = srv.post_json(
+                    {"command": "observe", "sessionId": "s1", "tabId": 9}
+                )
+                self.assertTrue(reply["requestId"])
+            entry = json.loads(
+                audit_file.read_text()
+                .strip()
+                .splitlines()[-1]
+                .split(" ", 1)[1]
+            )
+            self.assertEqual(entry["command"], "observe")
+            self.assertEqual(entry["targetId"], "9")
+            self.assertEqual(entry["errorCode"], expected_code)
+            self.assertFalse(entry["ok"])
+            self.assertEqual(entry["requestId"], reply["requestId"])
+            self.assertEqual(entry["ms"], 0)
 
 
 if __name__ == "__main__":

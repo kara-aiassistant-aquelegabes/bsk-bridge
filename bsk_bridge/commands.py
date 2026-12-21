@@ -18,6 +18,7 @@ from .commands_core import (
     _navigate,
     _observe,
     _open,
+    _press,
     _read,
     _screenshot,
     _session_list,
@@ -66,6 +67,7 @@ _COMMANDS: dict[str, CommandBuilder] = {
     "close session": _close_session,
     "click": _click,
     "fill": _fill,
+    "press": _press,
     "read": _read,
     "extract discover": _extract_discover,
     "extract table": _extract_table,
@@ -80,6 +82,28 @@ _COMMANDS: dict[str, CommandBuilder] = {
     "debug stop": _debug_stop,
 }
 ALLOWED_COMMANDS: Mapping[str, CommandBuilder] = MappingProxyType(_COMMANDS)
+
+# Commands whose argv accepts --tab-id to target one task tab. A
+# command in this set must pass the ownership preflight when the
+# request body carries tabId.
+TAB_TARGETED_COMMANDS: frozenset[str] = frozenset(
+    {
+        "sync",
+        "observe",
+        "navigate",
+        "screenshot",
+        "click",
+        "fill",
+        "press",
+        "read",
+        "extract discover",
+        "extract table",
+        "debug start",
+        "debug requests",
+        "debug request",
+        "debug stop",
+    }
+)
 
 
 def build_argv(

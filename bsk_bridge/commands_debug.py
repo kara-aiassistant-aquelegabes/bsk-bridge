@@ -11,6 +11,7 @@ from .validation import (
     flagless,
     optional_flagless,
     sid,
+    tab_args,
 )
 
 DEBUG_PARTS: tuple[str, ...] = (
@@ -24,14 +25,9 @@ DEBUG_PARTS: tuple[str, ...] = (
 
 def _debug_start(body: Mapping[str, object]) -> list[str]:
     """Start a network debug capture for a session."""
-    args = [
-        "debug",
-        "start",
-        "--session",
-        sid(body),
-        "--name",
-        flagless(body, "name"),
-    ]
+    args = ["debug", "start", "--session", sid(body)]
+    args += tab_args(body)
+    args += ["--name", flagless(body, "name")]
     if body.get("json"):
         args.append("--json")
     return args
@@ -40,6 +36,7 @@ def _debug_start(body: Mapping[str, object]) -> list[str]:
 def _debug_requests(body: Mapping[str, object]) -> list[str]:
     """List captured requests with the native filters."""
     args = ["debug", "requests", "--session", sid(body)]
+    args += tab_args(body)
     filters = (
         ("kind", "--kind"),
         ("url", "--url"),
@@ -75,15 +72,9 @@ def _debug_request(body: Mapping[str, object]) -> list[str]:
         raise BadRequestError(
             f"'part' must be one of {', '.join(DEBUG_PARTS)}"
         )
-    args = [
-        "debug",
-        "request",
-        request_id,
-        "--session",
-        sid(body),
-        "--part",
-        part,
-    ]
+    args = ["debug", "request", request_id, "--session", sid(body)]
+    args += tab_args(body)
+    args += ["--part", part]
     pointer = optional_flagless(body, "pointer")
     if pointer:
         args += ["--pointer", pointer]
@@ -99,6 +90,7 @@ def _debug_request(body: Mapping[str, object]) -> list[str]:
 def _debug_stop(body: Mapping[str, object]) -> list[str]:
     """Stop the network debug capture for a session."""
     args = ["debug", "stop", "--session", sid(body)]
+    args += tab_args(body)
     if body.get("json"):
         args.append("--json")
     return args
