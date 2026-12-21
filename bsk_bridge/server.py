@@ -9,9 +9,9 @@ from collections.abc import Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import cast
 
-from .commands import build_argv
-from .runner import BskRunner
-from .validation import BadRequestError
+from .commands import TAB_TARGETED_COMMANDS, build_argv
+from .runner import BskRunner, owned_tab_ids, tab_check_args
+from .validation import BadRequestError, optional_tab_id, sid
 
 TARGET_FIELDS: tuple[str, ...] = ("dialogId", "operationId", "tabId")
 
@@ -67,15 +67,21 @@ class ProxyHandler(BaseHTTPRequestHandler):
         request_id: str,
     ) -> None:
         """Write one proxy-level error response."""
-        self._json(
-            status,
-            {
-                "ok": False,
-                "error": error,
-                "errorCode": error_code,
-                "requestId": request_id,
-            },
-        )
+        self._json(status, self._error_payload(error, error_code, request_id))
+
+    def _error_payload(
+        self,
+        error: str,
+        error_code: str,
+        request_id: str,
+    ) -> dict[str, object]:
+        """Build one proxy-level error payload."""
+        return {
+            "ok": False,
+            "error": error,
+            "errorCode": error_code,
+            "requestId": request_id,
+        }
 
     def _authorized(self) -> bool:
         """Check the bearer token in constant time."""
@@ -149,7 +155,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             "requestId": request_id,
             "command": command,
             "ok": result.get("ok"),
-            "ms": result.get("durationMs"),
+            "ms": result.get("durationMs", 0),
         }
         if result.get("errorCode"):
             entry["errorCode"] = result["errorCode"]
@@ -158,6 +164,43 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 entry["targetId"] = str(body[target_field])
                 break
         self._bridge.runner.audit(entry)
+
+    def _tab_preflight(
+        self,
+        command: str,
+        body: Mapping[str, object],
+        request_id: str,
+    ) -> tuple[int, dict[str, object]] | None:
+        """Check task-tab ownership before the requested command runs.
+
+        Return (status, payload) when the call must not proceed, else
+        None. A preflight failure propagates bsk's reply; an unreadable
+        or truncated tab list fails closed as tab_check_failed.
+        """
+        if command not in TAB_TARGETED_COMMANDS:
+            return None
+        tab = optional_tab_id(body)
+        if tab is None:
+            return None
+        session_id = sid(body)
+        reply = self._bridge.runner.run(tab_check_args(session_id))
+        if not reply.get("ok"):
+            return 200, {**reply, "requestId": request_id}
+        owned = owned_tab_ids(reply)
+        if owned is None:
+            return 200, self._error_payload(
+                "cannot read the session's agent tabs",
+                "tab_check_failed",
+                request_id,
+            )
+        if tab not in owned:
+            return 403, self._error_payload(
+                f"tab {tab} is not owned by this session; "
+                "use tab borrow for a user tab",
+                "tab_not_owned",
+                request_id,
+            )
+        return None
 
     def do_POST(self) -> None:  # noqa: N802
         """Run one allowlisted command for an authenticated caller."""
@@ -197,6 +240,12 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 "invalid_request",
                 request_id,
             )
+            return
+        refusal = self._tab_preflight(command, body, request_id)
+        if refusal is not None:
+            status, payload = refusal
+            self._audit(request_id, command, body, payload)
+            self._json(status, payload)
             return
         result = self._bridge.runner.run(argv)
         result = {**result, "requestId": request_id}
