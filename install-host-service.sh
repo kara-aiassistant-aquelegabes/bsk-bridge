@@ -112,6 +112,9 @@ fi
 # ── files ─────────────────────────────────────────────────────────────────────
 install -d -m 0755 "$INSTALL_DIR"
 install -m 0755 "$SRC_DIR/bsk-pyproxy.py" "$INSTALL_DIR/bsk-pyproxy.py"
+install -d -m 0755 "$INSTALL_DIR/bsk_bridge"
+install -m 0644 "$SRC_DIR/bsk_bridge/"*.py "$INSTALL_DIR/bsk_bridge/"
+install -m 0644 "$SRC_DIR/config.json" "$INSTALL_DIR/config.json"
 
 umask 077
 

@@ -12,9 +12,10 @@ caller  --(bearer token, HTTP)-->  bridge  --(spawn)-->  bsk  -->  daemon  -->  
 
 Two walls stand between a caller and an arbitrary command:
 
-1. **A fixed allowlist.** `ALLOWED_COMMANDS` in `bsk-pyproxy.py` maps each permitted command to a
-   builder that validates its arguments and returns an argv array. A command not in that dict is
-   answered 400 before any process exists. Arguments are never passed through a shell.
+1. **A fixed allowlist.** `ALLOWED_COMMANDS` in `bsk_bridge/commands.py` maps each permitted
+   command to a builder that validates its arguments and returns an argv array. A command not in
+   that mapping is answered 400 before any process exists. Arguments are never passed through a
+   shell.
 
    There is no shell, so the remaining way a value can change the meaning of a command is to be
    parsed as an option. Three rules close it: a session id must match
@@ -29,6 +30,12 @@ Two walls stand between a caller and an arbitrary command:
    answers a native dialog on its own, and `operation await` retrieves the original result without
    repeating the action. New commands do not accept an output path or any option that writes on
    the browser host.
+
+   `tab borrow` and `tab return` validate a positive 64-bit `tabId` and a session id before the
+   child starts. Borrowing a user tab is a state-changing action and the browser extension still
+   asks the user to confirm. The bridge never passes `--no-confirm`, never changes Automation
+   settings and never retries a borrow. The optional confirmation wait is capped at 90 seconds so
+   bsk's structured timeout returns before the bridge's 120-second child timeout.
 
 2. **A client-side list.** `ALLOWED_COMMANDS` in `bsk-client.mjs` refuses the same names before
    the request leaves the calling process. It is a second wall, not a replacement for the first.
@@ -67,9 +74,9 @@ beyond the host would be a decision made in secret on somebody's laptop.
 - Its `.env` holds the token and the path to `bsk`. The installer writes it at mode 600, owned by
   the service user.
 - The audit log, when `BSK_LOG_FILE` is set, records one line per call: the command name, whether
-  it succeeded, how long it took, a `requestId` and the error code when there is one. For dialog
-  and operation calls it also records the target id, never the prompt text. It records no URLs,
-  no page text, no child output and no token.
+  it succeeded, how long it took, a `requestId` and the error code when there is one. For dialog,
+  operation and tab calls it also records the target id (`dialogId`, `operationId` or `tabId`),
+  never the prompt text. It records no URLs, no page text, no child output and no token.
 - Child output is capped at 4 MiB for stdout and 64 KiB for stderr. A capped field is marked
   `stdoutTruncated` or `stderrTruncated` and is not interpreted as JSON.
 

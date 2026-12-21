@@ -24,7 +24,12 @@ export function parse(body) {
   const title = /^\s*RootWebArea "([^"\n]*)"/m.exec(body)?.[1] ?? null;
   const lines = body
     .split("\n")
-    .filter((l) => !l.startsWith("@vom") && !l.startsWith("@view") && !l.startsWith("@layers"));
+    .filter(
+      (line) =>
+        !line.startsWith("@vom") &&
+        !line.startsWith("@view") &&
+        !line.startsWith("@layers"),
+    );
 
   const links = [];
   for (const line of lines) {
@@ -74,13 +79,6 @@ export function parse(body) {
 }
 
 /**
- * Classify a capture against the service's check: logged-in, logged-out or blocked.
- *
- * `blocked` is deliberately folded into the same decision as `logged-out` in the
- * caller: a site that answers a bot challenge to an anonymous browser has told
- * you the anonymous browser is not enough, whatever the reason.
- */
-/**
  * Normalise a check block so the caller never has to know which field style it
  * came in. The schema spells the list `logged-out` (YAML), accounts.mjs exposes
  * it as `loggedOut`, and a hand-written block copied from a doc may carry either.
@@ -98,6 +96,12 @@ export function normaliseCheck(check) {
   return { url: check.url, markers, account: check.account ?? null };
 }
 
+/**
+ * Classify a capture against the service check.
+ *
+ * `blocked` is folded into the same decision as `logged-out` in the caller:
+ * a bot challenge to the anonymous browser says it is not enough.
+ */
 export function classifyCheck(capture, check) {
   const normal = normaliseCheck(check);
   if (!normal) throw new Error("classifyCheck needs a check block");
@@ -119,6 +123,7 @@ export function classifyCheck(capture, check) {
   return normal.account ? "unknown" : { status: "logged-in", account: null };
 }
 
+/** Return the configured browser instance id. */
 function bskBrowser() {
   // The instance id, never the browser name: measured 2026-12-08, `--browser
   // chrome` is refused while `bsk browsers` prints exactly that.
@@ -129,6 +134,7 @@ function bskBrowser() {
   return browser;
 }
 
+/** Close a session without hiding the page content on failure. */
 async function closeQuietly(sessionId) {
   if (!sessionId) return;
   try {
@@ -214,18 +220,21 @@ export async function openAccount(url, opts) {
   return finish(signed, { escalated: true, account: signedVerdict.account });
 }
 
+/** Read the check page and classify it for one service. */
 async function classifyFor(service, scope, linked) {
   const page = await readOnce(service.check.url, { scope: `${scope}-check`, linked });
   const verdict = classifyCheck(page, service.check);
   return typeof verdict === "object" ? verdict : { status: verdict, account: null };
 }
 
+/** Return the account name shown by the check page, when present. */
 async function probeAccount(service, scope) {
   if (!service?.check) return null;
   const verdict = await classifyFor(service, scope, true);
   return verdict.account ?? null;
 }
 
+/** Shape the final page result for the caller. */
 function finish(page, { escalated, account }) {
   return {
     title: page.title,

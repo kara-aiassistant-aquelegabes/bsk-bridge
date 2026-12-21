@@ -1,7 +1,7 @@
-"""Prove the tests catch regressions: run the suite against a sabotaged copy.
+"""Prove the suite catches regressions in a sabotaged copy.
 
-Each mutation removes one behaviour the suite is supposed to protect. A mutation
-that survives means the corresponding test proves nothing.
+Each mutation removes one behaviour the suite is supposed to protect. A
+mutation that survives means the corresponding test proves nothing.
 """
 
 import shutil
@@ -11,31 +11,88 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SRC = REPO / "bsk-pyproxy.py"
 
 MUTATIONS = [
-    ("auto-start export removed", 'env["BSK_AUTO_START"] = "0"', 'env.pop("BSK_AUTO_START", None)'),
-    ("daemon hint removed", "hint = DAEMON_HINT", "hint = None"),
-    ("constant-time compare replaced", "secrets.compare_digest(header[7:], TOKEN)", "header[7:] == TOKEN"),
-    ("logs cap removed", 'str(min(int(b.get("lines", 40)), 200))', 'str(int(b.get("lines", 40)))'),
-    ("auth check removed", "if not self._authorized():", "if False:"),
+    (
+        "auto-start export removed",
+        "bsk_bridge/runner.py",
+        'env["BSK_AUTO_START"] = "0"',
+        'env.pop("BSK_AUTO_START", None)',
+    ),
+    (
+        "daemon hint removed",
+        "bsk_bridge/runner.py",
+        "hint = DAEMON_HINT",
+        "hint = None",
+    ),
+    (
+        "constant-time compare replaced",
+        "bsk_bridge/server.py",
+        "return secrets.compare_digest(header[7:], token)",
+        "return header[7:] == token",
+    ),
+    (
+        "logs cap removed",
+        "bsk_bridge/commands_core.py",
+        "lines = min(int(cast(int | str, raw)), 200)",
+        "lines = int(cast(int | str, raw))",
+    ),
+    (
+        "auth check removed",
+        "bsk_bridge/server.py",
+        "if not self._authorized():",
+        "if False:",
+    ),
 ]
 
+_ROOT_FILES = (
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+    ".env.example",
+    "config.json",
+    "AGENTS.md",
+    "install-host-service.sh",
+    "uninstall-host-service.sh",
+    "bsk-client.mjs",
+    "accounts.mjs",
+    "accounts-open.mjs",
+    "bsk-accounts.yml",
+    "bsk-pyproxy.py",
+)
 
-def run_suite(proxy_source: str) -> tuple[int, str]:
-    work = Path(tempfile.mkdtemp(prefix="bsk-mutation-"))
+
+def _copy_repo(work: Path) -> None:
+    """Copy the source and fixtures the suite reads into one tree."""
     shutil.copytree(REPO / "tests", work / "tests")
-    # The repository-level tests read these files, so the copy needs them too, or
-    # the baseline run fails for a missing doc rather than for the mutation.
-    for name in ("README.md", "LICENSE", ".gitignore", ".env.example",
-                 "install-host-service.sh", "uninstall-host-service.sh",
-                 "bsk-client.mjs", "accounts.mjs", "accounts-open.mjs",
-                 "bsk-accounts.yml"):
-        shutil.copy(REPO / name, work / name)
+    shutil.copytree(REPO / "bsk_bridge", work / "bsk_bridge")
     shutil.copytree(REPO / "docs", work / "docs")
-    (work / "bsk-pyproxy.py").write_text(proxy_source)
+    for name in _ROOT_FILES:
+        source = REPO / name
+        if source.exists():
+            shutil.copy(source, work / name)
+
+
+def run_suite(
+    target: str | None = None,
+    source: str | None = None,
+) -> tuple[int, str]:
+    """Run the suite in a fresh copy, optionally with a mutation."""
+    work = Path(tempfile.mkdtemp(prefix="bsk-mutation-"))
+    _copy_repo(work)
+    if target is not None and source is not None:
+        (work / target).write_text(source)
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
+        [
+            sys.executable,
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-t",
+            ".",
+        ],
         cwd=work,
         capture_output=True,
         text=True,
@@ -46,20 +103,22 @@ def run_suite(proxy_source: str) -> tuple[int, str]:
 
 
 def main() -> int:
-    original = SRC.read_text()
-    code, _ = run_suite(original)
+    """Run the baseline and every mutation, reporting survivors."""
+    code, _ = run_suite()
     if code != 0:
-        print("FAIL: the unmodified suite is not green; fix that before mutating")
+        print("FAIL: the unmodified suite is not green; fix that first")
         return 1
     print("baseline suite: green")
 
     survived = []
-    for name, old, new in MUTATIONS:
+    for name, path, old, new in MUTATIONS:
+        original = (REPO / path).read_text()
         if old not in original:
-            print(f"SKIP {name}: pattern not found, the mutation is stale")
+            print(f"SKIP {name}: pattern not found, mutation is stale")
             survived.append(name)
             continue
-        code, tail = run_suite(original.replace(old, new))
+        mutated = original.replace(old, new)
+        code, _ = run_suite(path, mutated)
         if code == 0:
             print(f"SURVIVED {name}: the suite still passes without it")
             survived.append(name)

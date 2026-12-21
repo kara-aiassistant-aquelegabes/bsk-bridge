@@ -30,10 +30,11 @@ while the list prints `chrome`. Use the instance id everywhere.
 Note the id changes when the browser is reinstalled or its profile is reset.
 
 Structured reads and extraction, target-policy cooperation, native-dialog decisions and
-suspended-operation retrieval require BrowserSkill protocol 2.0 or newer. Check the pair with
-`bsk doctor --json`: a protocol skew in the same major is reported as still usable, while an
-incompatible peer is rejected before dispatch. The bridge exposes `doctor json=1`,
-`status json=1` and `browsers json=1` so a caller can read the same fields.
+suspended-operation retrieval require BrowserSkill protocol 2.0 or newer; so do user-tab borrow
+and return, exposed from bridge v1.2.0. Check the pair with `bsk doctor --json`: a protocol skew
+in the same major is reported as still usable, while an incompatible peer is rejected before
+dispatch. The bridge exposes `doctor json=1`, `status json=1` and `browsers json=1` so a caller
+can read the same fields.
 
 ## 2. Start the daemon where it outlives client calls **[human only]**
 
@@ -105,6 +106,7 @@ The installer:
 - refuses to run without a token of at least 16 characters and an executable `bsk` path
 - creates a system user `bsk-bridge` (override with `BSK_SERVICE_USER`)
 - writes `/opt/bsk-bridge/.env` at mode 600 (override the directory with `BSK_INSTALL_DIR`)
+- copies `bsk-pyproxy.py`, the `bsk_bridge/` package and `config.json`
 - installs and starts `bsk-bridge.service`, then polls `/health` and fails if it never answers
 
 The repository ships `.env.example` with every setting the proxy reads, each one commented and

@@ -38,6 +38,7 @@ let loadRegistry;
 let registry;
 const log = [];
 
+/** Read the recorded session open calls from the fake bridge log. */
 function sessionsOpen() {
   return bridge.calls.filter((c) => c.body.command === "open").length
     - bridge.calls.filter((c) => c.body.command === "close session").length;
@@ -65,6 +66,7 @@ after(async () => {
   await bridge.close();
 });
 
+/** Return the service entry used by URL-based tests. */
 function inspect(url) {
   const host = new URL(url).hostname;
   for (const service of registry.services.values()) {

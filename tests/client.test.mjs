@@ -44,6 +44,31 @@ test("exec forwards extra fields in the body", async () => {
   assert.equal(sent.url, "https://example.com");
 });
 
+test("exec forwards tab borrow and tab return", async () => {
+  const borrowed = await client.exec("tab borrow", {
+    sessionId: "s1",
+    tabId: 7,
+    timeoutMs: 5000,
+  });
+  assert.equal(borrowed.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "tab borrow",
+    sessionId: "s1",
+    tabId: 7,
+    timeoutMs: 5000,
+  });
+  const returned = await client.exec("tab return", {
+    sessionId: "s1",
+    tabId: 7,
+  });
+  assert.equal(returned.ok, true);
+  assert.deepEqual(bridge.calls.at(-1).body, {
+    command: "tab return",
+    sessionId: "s1",
+    tabId: 7,
+  });
+});
+
 test("a refused command throws with the proxy message", async () => {
   await assert.rejects(() => client.exec("status", { _force: "refused" }), /unknown command/);
 });
@@ -105,8 +130,9 @@ test("a missing token fails loudly", async () => {
 
 test("the allowed command list matches the proxy allowlist", async () => {
   const fs = await import("node:fs/promises");
-  const src = await fs.readFile(new URL("../bsk-pyproxy.py", import.meta.url), "utf8");
-  const block = src.slice(src.indexOf("ALLOWED_COMMANDS = {"), src.indexOf("\n}", src.indexOf("ALLOWED_COMMANDS = {")));
+  const src = await fs.readFile(new URL("../bsk_bridge/commands.py", import.meta.url), "utf8");
+  const start = src.indexOf("_COMMANDS: dict[str, CommandBuilder] = {");
+  const block = src.slice(start, src.indexOf("\n}", start));
   const proxyCommands = [...block.matchAll(/^\s{4}"([^"]+)":/gm)].map((m) => m[1]).sort();
   assert.deepEqual([...client.ALLOWED_COMMANDS].sort(), proxyCommands);
 });

@@ -3,3 +3,5 @@ node_modules/
 __pycache__/
 .env
 *.pyc
+.ruff_cache/
+.mypy_cache/

@@ -21,6 +21,7 @@ const MODES = new Set(["escalate", "linked", "anon"]);
 const SERVICE_KEYS = new Set(["domains", "mode", "check"]);
 const CHECK_KEYS = new Set(["url", "logged-out", "account"]);
 
+/** Error raised when the registry file is unreadable or invalid. */
 class RegistryError extends Error {}
 
 /** Strip a trailing comment that is not inside quotes. */
@@ -39,6 +40,7 @@ function stripComment(line) {
   return line;
 }
 
+/** Parse one scalar or inline list value from the registry. */
 function parseScalar(raw, file, lineNo) {
   const value = raw.trim();
   if (value === "") return "";
@@ -52,8 +54,11 @@ function parseScalar(raw, file, lineNo) {
     if (value.startsWith('"')) {
       try {
         return JSON.parse(value);
-      } catch {
-        throw new RegistryError(`${file}:${lineNo}: invalid double-quoted string ${value}`);
+      } catch (err) {
+        throw new RegistryError(
+          `${file}:${lineNo}: invalid double-quoted string ${value}`,
+          { cause: err },
+        );
       }
     }
     return body.replace(/''/g, "'");
@@ -106,6 +111,7 @@ function parseYaml(text, file) {
   return root;
 }
 
+/** Follow a path of map keys and return its node, or null. */
 function nodeAt(parsed, path) {
   let node = parsed;
   for (const key of path) {
@@ -126,7 +132,7 @@ export function loadRegistry(path) {
   try {
     text = readFileSync(path, "utf8");
   } catch (err) {
-    throw new RegistryError(`cannot read ${path}: ${err.message}`);
+    throw new RegistryError(`cannot read ${path}: ${err.message}`, { cause: err });
   }
   const file = path;
   const parsed = parseYaml(text, file);
@@ -135,6 +141,7 @@ export function loadRegistry(path) {
 
   const services = new Map();
   for (const [name, node] of servicesNode.children) {
+    /** Return the source line for one key in this service node. */
     const at = (key) => {
       const child = node.children.get(key);
       return child ? child.line : node.line;
@@ -186,7 +193,10 @@ export function loadRegistry(path) {
         try {
           account = new RegExp(String(c.account), "s");
         } catch (err) {
-          throw new RegistryError(`${file}:${checkNode.children.get("account").line}: account pattern does not compile in service "${name}": ${err.message}`);
+          throw new RegistryError(
+            `${file}:${checkNode.children.get("account").line}: account pattern does not compile in service "${name}": ${err.message}`,
+            { cause: err },
+          );
         }
       }
       check = Object.freeze({ url: c.url, loggedOut: Object.freeze(markers.map((m) => m.toLowerCase())), account });
