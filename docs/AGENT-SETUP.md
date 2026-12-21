@@ -123,6 +123,28 @@ For a stuck automation session, inspect `session list json=1` and `tabs sessionI
 then close only the caller's scope with `close scope=<scope>`. `close --all` is not exposed. User
 tabs are not closed by a session stop.
 
+### User tabs **[agent]**
+
+A user tab lives in a normal browser window. List the tabs visible to the session with
+`tabs sessionId=<id> json=1` and pick an entry whose `scope` is `user`; never guess a `tab_id`.
+
+`tab borrow tabId=<id> sessionId=<id>` moves that tab into the session's Agent Window and selects
+it. The browser extension asks the user to confirm; the wait defaults to 60 seconds and
+`timeoutMs` changes it within 1 to 90000. The reply is JSON with the tab and window ids. Run
+`sync` after the borrow before reading or clicking in the borrowed tab.
+
+`tab return tabId=<id> sessionId=<id>` returns the tab to its origin window; `fallback: true`
+means the original window had been closed. A session stop also returns borrowed tabs. Return the
+tab as soon as the step that needed it ends.
+
+Never repeat a borrow after `confirmation_timeout`, `user_denied`, `confirmation_ui_unavailable`,
+`borrow_in_progress`, `borrow_conflict`, `borrow_outcome_unknown` or a bridge timeout. Inspect
+`tabs` and `session list` first; `borrow_outcome_unknown` means the tab may already have moved.
+`confirmation_ui_unavailable` means the user must select an ordinary http(s) page in a normal
+window of the same profile before one retry. `incognito_borrow_disabled` means the session and
+the tab do not share an incognito mode, and `borrow_agent_window_tab` means the chosen tab is not
+a user tab. The bridge never exposes `--no-confirm` and never changes Automation settings.
+
 `debug requests` accepts `method`, `resourceType`, `status`, `state`, `kind`, `url` (a
 case-sensitive substring, not a regex), `fields`, `limit`, `budget` and `since`. `debug request`
 accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` and `pointer`.
@@ -148,6 +170,8 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
    started from inside a job object or sandbox (`os error 5`, "does not allow breakaway").
 3. **Approve the listen address.** Binding beyond `127.0.0.1` widens who can drive the browser.
 4. **Keep the token secret.** Anyone holding it can run every allowlisted command.
+5. **Decide a user-tab borrow prompt.** The browser asks the person to confirm; the bridge does
+   not bypass that confirmation.
 
 ## Failure signs, and what each means
 
@@ -161,4 +185,8 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `account pattern does not compile` | Broken regex in `bsk-accounts.yml` | agent |
 | `dialog_pending` | A native dialog is waiting for an explicit decision | agent |
 | `ref` rejected after navigation | The reference belongs to a replaced document | agent (sync and observe again) |
+| `confirmation_timeout`, `user_denied`, `borrow_outcome_unknown` | User did not confirm, declined, or the borrow result is uncertain | agent (inspect `tabs` and `session list`; never repeat blindly) |
+| `confirmation_ui_unavailable` | No eligible user window page is selected | human (select an ordinary http(s) page in a normal window, then retry once) |
+| `incognito_borrow_disabled` | Session and tab use different incognito modes | agent (use a matching session) |
+| `borrow_in_progress`, `borrow_conflict` | Another borrow is pending or the tab conflicts | agent (inspect tabs; do not repeat) |
 | `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |

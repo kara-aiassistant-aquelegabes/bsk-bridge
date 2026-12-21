@@ -203,6 +203,51 @@ class StructuredReplyTest(unittest.TestCase):
                 4 * 1024 * 1024,
             )
 
+    def test_borrow_unknown_outcome_is_forwarded_and_audited(self):
+        """Forward borrow_outcome_unknown and audit the tab id."""
+        log_dir = Path(tempfile.mkdtemp())
+        log_file = log_dir / "audit.log"
+        fake = make_fake(
+            "#!/bin/sh\n"
+            'printf \'%s\\n\' \'{"code":"borrow_outcome_unknown",'
+            '"message":"the tab may have moved",'
+            '"hint":"inspect tabs before retrying",'
+            '"exit_code":4,"data":{"effect_state":"unknown",'
+            '"dispatched":true}}\'\n'
+            "exit 4\n"
+        )
+        env = {
+            "BSK_PROXY_TOKEN": "t" * 24,
+            "BSK_LOG_FILE": str(log_file),
+        }
+        with ProxyServer(env, fake_bsk=fake) as srv:
+            code, body = srv.post_json(
+                {
+                    "command": "tab borrow",
+                    "sessionId": "s1",
+                    "tabId": 7,
+                }
+            )
+            self.assertEqual(code, 200)
+            self.assertFalse(body["ok"])
+            self.assertEqual(
+                body["errorCode"],
+                "borrow_outcome_unknown",
+            )
+            self.assertEqual(body["message"], "the tab may have moved")
+            self.assertEqual(body["hint"], "inspect tabs before retrying")
+            self.assertEqual(body["details"]["effect_state"], "unknown")
+            self.assertEqual(body["effectState"], "unknown")
+            self.assertIs(body["dispatched"], True)
+            self.assertEqual(body["bskError"]["exit_code"], 4)
+            self.assertTrue(body["requestId"])
+        entry = json.loads(
+            log_file.read_text().strip().splitlines()[-1].split(" ", 1)[1]
+        )
+        self.assertEqual(entry["command"], "tab borrow")
+        self.assertEqual(entry["targetId"], "7")
+        self.assertEqual(entry["errorCode"], "borrow_outcome_unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

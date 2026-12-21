@@ -22,9 +22,10 @@ run `bsk` directly, you do not need this.
 
 | Does | Does not |
 |---|---|
-| Exposes 30 allowlisted `bsk` commands over authenticated HTTP | Log in, store credentials or capture cookies |
+| Exposes 32 allowlisted `bsk` commands over authenticated HTTP | Log in, store credentials or capture cookies |
 | Returns exact field reads, extracted tables and captured requests | Perform write actions (post, comment, open an issue) |
 | Retrieves suspended operations and resolves native dialogs on request | Decide a dialog automatically |
+| Borrows and returns a user tab on explicit request | Bypass the browser's confirmation prompt |
 | Picks incognito or the signed-in profile per service | Perform write actions (post, comment, open an issue) |
 | Verifies a session before trusting it | Replace `bsk` for a caller that can already reach it |
 | Escalates to the profile only when the site refuses the anonymous browser | Hide your IP address or make scraping anonymous on the network |

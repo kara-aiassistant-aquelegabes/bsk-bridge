@@ -36,10 +36,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `bridgeUrl` | 56-62 | none | Return the configured bridge URL without a trailing slash. |
-| `token` | 65-75 | none | Return the bearer token from the environment or the token file. |
-| `exec` | 85-104 | `command, extra = {}` | Send one allowlisted command to the bridge. |
-| `bskError` | 112-131 | `reply` | Read the structured error bsk emits when a command was called with --json. |
-| `failure` | 140-162 | `reply` | Normalise a failed reply into the fields a caller decides on. |
-| `health` | 165-168 | none | GET /health: reachability without spending a bsk call. |
+| `bridgeUrl` | 58-64 | none | Return the configured bridge URL without a trailing slash. |
+| `token` | 67-77 | none | Return the bearer token from the environment or the token file. |
+| `exec` | 87-106 | `command, extra = {}` | Send one allowlisted command to the bridge. |
+| `bskError` | 114-133 | `reply` | Read the structured error bsk emits when a command was called with --json. |
+| `failure` | 142-164 | `reply` | Normalise a failed reply into the fields a caller decides on. |
+| `health` | 167-170 | none | GET /health: reachability without spending a bsk call. |
 <!-- agents-index:end -->

@@ -26,6 +26,8 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "browsers",
   "logs",
   "tabs",
+  "tab borrow",
+  "tab return",
   "session start",
   "session stop",
   "session list",
