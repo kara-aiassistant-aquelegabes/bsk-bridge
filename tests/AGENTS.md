@@ -66,14 +66,20 @@
 | `BasicAllowlistTest.test_fill_requires_a_value_even_when_empty` | 88-98 | `self` | Require the value key but accept an empty string. |
 | `BasicAllowlistTest.test_no_command_accepts_a_shell_metacharacter_as_a_command` | 100-104 | `self` | Refuse a command name that carries shell punctuation. |
 | `BasicAllowlistTest.test_open_can_ask_for_the_json_envelope` | 106-109 | `self` | Pass --json and --compact through open. |
-| `BasicAllowlistTest.test_sync_can_ask_for_a_compact_delta` | 111-117 | `self` | Pass --json and --compact through sync. |
-| `BasicAllowlistTest.test_read_builds_the_expected_argv` | 119-140 | `self` | Forward structured fields as compact JSON. |
-| `BasicAllowlistTest.test_read_accepts_fields_as_json_text` | 142-152 | `self` | Accept fields already encoded as JSON text. |
-| `BasicAllowlistTest.test_read_refuses_malformed_fields_json` | 154-157 | `self` | Reject malformed fields JSON before child startup. |
-| `BasicAllowlistTest.test_read_refuses_a_selector_and_a_ref_together` | 159-165 | `self` | Refuse read when both selector and ref are given. |
-| `BasicAllowlistTest.test_read_requires_a_session` | 167-170 | `self` | Require a session for read. |
-| `BasicAllowlistTest.test_a_value_that_looks_like_a_flag_is_refused` | 172-184 | `self` | Refuse flag-shaped values in positional-looking fields. |
-| `BasicAllowlistTest.test_a_session_id_must_not_look_like_a_flag` | 186-190 | `self` | Refuse a session id outside the strict pattern. |
+| `BasicAllowlistTest.test_open_forwards_session_id_after_the_other_flags` | 111-142 | `self` | Forward --session after the open flags and before JSON. |
+| `BasicAllowlistTest.test_open_without_session_id_keeps_the_argv_unchanged` | 144-153 | `self` | Keep the open argv identical when no sessionId is given. |
+| `BasicAllowlistTest.test_open_refuses_about_blank` | 155-163 | `self` | Refuse about:blank and point callers at session start. |
+| `BasicAllowlistTest.test_session_start_defaults_to_json_only` | 165-170 | `self` | Keep the session start argv minimal without options. |
+| `BasicAllowlistTest.test_session_start_forwards_browser_scope_incognito_and_no_focus` | 172-196 | `self` | Forward the session start options in bsk order. |
+| `BasicAllowlistTest.test_session_start_omits_false_flags_and_refuses_flag_values` | 198-210 | `self` | Omit false booleans and refuse flag-shaped options. |
+| `BasicAllowlistTest.test_sync_can_ask_for_a_compact_delta` | 212-218 | `self` | Pass --json and --compact through sync. |
+| `BasicAllowlistTest.test_read_builds_the_expected_argv` | 220-241 | `self` | Forward structured fields as compact JSON. |
+| `BasicAllowlistTest.test_read_accepts_fields_as_json_text` | 243-253 | `self` | Accept fields already encoded as JSON text. |
+| `BasicAllowlistTest.test_read_refuses_malformed_fields_json` | 255-258 | `self` | Reject malformed fields JSON before child startup. |
+| `BasicAllowlistTest.test_read_refuses_a_selector_and_a_ref_together` | 260-266 | `self` | Refuse read when both selector and ref are given. |
+| `BasicAllowlistTest.test_read_requires_a_session` | 268-271 | `self` | Require a session for read. |
+| `BasicAllowlistTest.test_a_value_that_looks_like_a_flag_is_refused` | 273-285 | `self` | Refuse flag-shaped values in positional-looking fields. |
+| `BasicAllowlistTest.test_a_session_id_must_not_look_like_a_flag` | 287-291 | `self` | Refuse a session id outside the strict pattern. |
 
 ### `test_allowlist_extract_debug.py`
 
@@ -231,6 +237,27 @@
 | `LeakGuardTest.test_each_probe_is_flagged_by_the_matching_rule` | 31-44 | `self` | Flag every probe with the rule it names. |
 | `LeakGuardTest.test_documented_placeholders_are_not_flagged` | 46-64 | `self` | Do not flag documented loopback and wildcard placeholders. |
 | `LeakGuardTest.test_the_allowed_list_covers_the_documented_addresses` | 66-69 | `self` | Keep the documented placeholder addresses allowed. |
+
+### `test_open_recovery_failures.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `OpenRecoveryFailuresTest.test_ambiguous_or_mismatched_candidates_fail_closed` | 21-86 | `self` | Return the original failure without sync on ambiguity. |
+| `OpenRecoveryFailuresTest.test_unusable_session_listings_skip_recovery` | 88-147 | `self` | Keep the original failure when a listing is unusable. |
+| `OpenRecoveryFailuresTest.test_non_marker_failure_does_not_recover` | 149-189 | `self` | Never recover when the failure has no marker. |
+
+### `test_open_recovery.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `session_table` | 18-20 | `*entries` | Encode session entries as the JSON session list bsk prints. |
+| `open_failure` | 23-34 | `data=MARKER` | Encode the structured open error bsk prints for the marker. |
+| `make_recovery_fake` | 37-97 | `work, before, after, *, open_exit=1, open_stdout='', open_stderr='', open_sleep=0, after_exit=0, sync_exit=0, sync_stdout='', sync_stderr='', sync_sleep=0` | Build a fake bsk that scripts session lists, open and sync. |
+| `OpenRecoveryTest.test_recovered_open_returns_the_sync_reply_with_session_fields` | 103-164 | `self` | Detect the new session and recover it with one sync. |
+| `OpenRecoveryTest.test_failed_recovery_enriches_the_original_open_failure` | 166-214 | `self` | Enrich the original failure when the recovery sync fails. |
+| `OpenRecoveryTest.test_explicit_session_id_recovers_without_a_session_lookup` | 216-249 | `self` | Use the explicit sessionId without listing sessions. |
+| `OpenRecoveryTest.test_explicit_session_id_failure_has_no_session_created_flag` | 251-282 | `self` | Mark only a detected new session as created. |
+| `OpenRecoveryTest.test_successful_open_is_returned_unchanged` | 284-314 | `self` | Return an ok open reply without recovery. |
 
 ### `test_proxy.py`
 
