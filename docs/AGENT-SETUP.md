@@ -189,7 +189,7 @@ accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` an
 Credential headers and secret URL parameters are redacted by BrowserSkill before retention; the
 bridge does not redact a second time and does not log child output.
 
-## Session idle timeout and keepalive **[agent]**
+### Session idle timeout and keepalive **[agent]**
 
 The bsk daemon closes a session after five minutes idle by default, and reaping the session
 also closes its Agent Window. A later call on that id fails with `session not registered or
