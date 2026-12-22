@@ -41,6 +41,7 @@ from .commands_dialogs import (
     _operation_await,
     _operation_cancel,
 )
+from .commands_scroll import _wheel
 from .commands_tabs import _tab_borrow, _tab_return, tabs
 from .validation import BadRequestError
 
@@ -68,6 +69,7 @@ _COMMANDS: dict[str, CommandBuilder] = {
     "click": _click,
     "fill": _fill,
     "press": _press,
+    "wheel": _wheel,
     "read": _read,
     "extract discover": _extract_discover,
     "extract table": _extract_table,
@@ -95,6 +97,7 @@ TAB_TARGETED_COMMANDS: frozenset[str] = frozenset(
         "click",
         "fill",
         "press",
+        "wheel",
         "read",
         "extract discover",
         "extract table",

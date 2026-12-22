@@ -139,7 +139,7 @@ session with `tabs sessionId=<id> json=1` and read each entry's `tab_id` and `sc
 tab the session owns has `scope: "agent"`; a user tab in a normal window has `scope: "user"`.
 
 Pass `tabId` together with `sessionId` to target one agent-owned task tab. The bridge accepts
-it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `read`,
+it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `wheel`, `read`,
 `extract discover`, `extract table`, `debug start`, `debug requests`, `debug request` and
 `debug stop`. The id is a positive 64-bit integer, numeric or as a decimal string. Without
 `sessionId` the call is refused. Omitting `tabId` keeps the default behaviour: the command
@@ -233,6 +233,46 @@ Repeat it comfortably before the timeout expires. A gap longer than a short poll
 needs a larger `--session-idle` configured on the host.
 
 After an idle expiry, start a new session and sign in again when the service requires it.
+
+### Tables and virtualized grids **[agent]**
+
+`extract table` reads only the rows loaded in the DOM at that moment. A virtualized grid
+keeps a window of rows in the DOM and replaces them as it scrolls, so one call can return
+fewer rows than the dataset has. Read the coverage block before trusting the result:
+`coverage.dataset_complete` is the completeness field and reports `unknown` or
+`incomplete`; `coverage.truncated` is true only when a collection budget stopped the read,
+so `truncated: false` does not mean the table is complete. Compare `rows_returned` with
+`declared_rows` and read the `warnings` list, such as `partial_dom_dataset`.
+
+When the dataset is incomplete, check what the page actually renders before scrolling:
+`extract discover` lists the document tree and is the way to find a table inside a shadow
+root or an iframe. Then loop:
+
+1. Run `sync` or `observe` on the session and note the `contextId` from the reply.
+2. Run `wheel` in bounded steps against the grid container selector, or use `ref` from the
+   latest observation instead of `selector`:
+
+   ```bash
+   node bsk-client.mjs wheel sessionId=<id> selector='[role="grid"]' deltaY=600 contextId=<ctx>
+   ```
+
+   `wheel` requires `sessionId`. `deltaX` and `deltaY` are finite numbers with an absolute
+   value up to 1,000,000 and at least one axis must be nonzero. `modifiers` accepts a
+   comma-separated subset of `alt,ctrl,meta,shift`, and `timeoutMs` is 1 to 60000. An
+   untargeted wheel needs `observation` from the latest `sync` reply, like an untargeted
+   `press`. With `tabId`, the same task-tab ownership preflight as the other targeted
+   commands runs before the wheel.
+3. Run `extract table` again with a bounded `maxRows` and merge the new rows, tracking the
+   highest row seen so a repeated window is not counted twice. Stop when `rows_returned`
+   reaches `declared_rows` when present, when a step adds no new rows, or when the cap is
+   reached. `coverage.dataset_complete` only ever reports `unknown` or `incomplete`, so it
+   never becomes a complete value; verify completeness against the declared count.
+4. Report `rows_returned` against `declared_rows` and the warnings when the loop stops
+   early. Do not present a partial grid as complete.
+
+`press key=End` is not a substitute for the wheel: a grid container is usually not focusable
+and `press` on it fails with `cdp_failed: Element is not focusable`. Target a focusable
+child or use `wheel` on the container.
 
 ## 7. Report back **[agent]**
 

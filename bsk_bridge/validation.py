@@ -8,12 +8,16 @@ leading dash and a length over its limit.
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Mapping, Sequence
 from typing import cast
 
 SESSION_RE: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$")
 TAB_ID_RE: re.Pattern[str] = re.compile(r"^[1-9][0-9]{0,18}$")
+_NUMBER_RE: re.Pattern[str] = re.compile(
+    r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$"
+)
 _MAX_TAB_ID: int = 2**63 - 1
 
 
@@ -202,3 +206,34 @@ def bounded_int(
     if value < low or value > high:
         raise BadRequestError(f"'{field}' must be between {low} and {high}")
     return value
+
+
+def bounded_number(
+    body: Mapping[str, object],
+    field: str,
+    low: float,
+    high: float,
+) -> float:
+    """Read a finite number from the body and check its bounds.
+
+    Accept an int, a float or a numeric string. Booleans, empty
+    strings, non-finite values and values outside the bounds are
+    refused.
+    """
+    raw = body.get(field)
+    if isinstance(raw, bool):
+        raise BadRequestError(f"'{field}' must be a finite number")
+    if isinstance(raw, (int, float)):
+        text = str(raw)
+    elif isinstance(raw, str):
+        text = raw.strip()
+    else:
+        raise BadRequestError(f"'{field}' must be a finite number")
+    if not text or not _NUMBER_RE.fullmatch(text):
+        raise BadRequestError(f"'{field}' must be a finite number")
+    number = float(text)
+    if not math.isfinite(number):
+        raise BadRequestError(f"'{field}' must be a finite number")
+    if number < low or number > high:
+        raise BadRequestError(f"'{field}' must be between {low} and {high}")
+    return number
