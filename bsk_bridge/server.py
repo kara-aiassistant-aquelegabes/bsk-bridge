@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import cast
 
 from .commands import TAB_TARGETED_COMMANDS, build_argv
+from .open_recovery import run_open_with_recovery
 from .runner import BskRunner, owned_tab_ids, tab_check_args
 from .validation import BadRequestError, optional_tab_id, sid
 
@@ -247,7 +248,10 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self._audit(request_id, command, body, payload)
             self._json(status, payload)
             return
-        result = self._bridge.runner.run(argv)
+        if command == "open":
+            result = run_open_with_recovery(body, argv, self._bridge.runner)
+        else:
+            result = self._bridge.runner.run(argv)
         result = {**result, "requestId": request_id}
         self._audit(request_id, command, body, result)
         self._json(200, result)

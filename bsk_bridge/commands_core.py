@@ -23,6 +23,11 @@ from .validation import (
 def _open(body: Mapping[str, object]) -> list[str]:
     """Open a URL in the session's browser."""
     url = flagless(body, "url", limit=8192)
+    if url.lower().startswith("about:blank"):
+        raise BadRequestError(
+            "'about:blank' is not allowed: use 'session start' to create a "
+            "session, or 'tab borrow' for an existing user tab"
+        )
     args = ["open", url]
     if body.get("noFocus"):
         args.append("--no-focus")
@@ -34,6 +39,9 @@ def _open(body: Mapping[str, object]) -> list[str]:
     browser = optional_flagless(body, "browser", limit=128)
     if browser:
         args += ["--browser", browser]
+    session_id = optional_sid(body)
+    if session_id:
+        args += ["--session", session_id]
     if body.get("json"):
         args.append("--json")
     if body.get("compact"):
@@ -227,7 +235,19 @@ def _extract_table(body: Mapping[str, object]) -> list[str]:
 
 def _session_start(body: Mapping[str, object]) -> list[str]:
     """Start a new browser session with a JSON reply."""
-    return ["session", "start", "--json"]
+    args = ["session", "start"]
+    browser = optional_flagless(body, "browser", limit=128)
+    if browser:
+        args += ["--browser", browser]
+    scope = optional_flagless(body, "scope", limit=128)
+    if scope:
+        args += ["--scope", scope]
+    if body.get("incognito"):
+        args.append("--incognito")
+    if body.get("noFocus"):
+        args.append("--no-focus")
+    args.append("--json")
+    return args
 
 
 def _session_list(body: Mapping[str, object]) -> list[str]:

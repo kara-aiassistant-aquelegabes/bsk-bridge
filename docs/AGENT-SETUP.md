@@ -166,6 +166,12 @@ only through `tab borrow`.
 A user tab lives in a normal browser window. List the tabs visible to the session with
 `tabs sessionId=<id> json=1` and pick an entry whose `scope` is `user`; never guess a `tab_id`.
 
+When no session exists yet, create one for the borrow with
+`session start browser=<instance-id> scope=<scope>`; it also accepts `incognito=1` and `noFocus=1`
+and always returns the JSON reply with the new session id. `open` refuses `about:blank` (any case,
+including a fragment) and points back at `session start` and `tab borrow`, because `about:blank`
+does not produce a usable session.
+
 `tab borrow tabId=<id> sessionId=<id>` moves that tab into the session's Agent Window and selects
 it. The browser extension asks the user to confirm; the wait defaults to 60 seconds and
 `timeoutMs` changes it within 1 to 90000. The reply is JSON with the tab and window ids. Run
@@ -188,6 +194,21 @@ case-sensitive substring, not a regex), `fields`, `limit`, `budget` and `since`.
 accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` and `pointer`.
 Credential headers and secret URL parameters are redacted by BrowserSkill before retention; the
 bridge does not redact a second time and does not log child output.
+
+### Open recovery **[agent]**
+
+`open` accepts `sessionId=<id>` and forwards `--session <id>` after its other flags. When an `open`
+without `sessionId` fails with `observation document identity changed or could not be verified;
+observe again`, the bridge snapshots `session list` before the call, looks for exactly one new
+session afterwards and runs one `cooperate sync` on it. A candidate must match the requested
+`browser` instance when one is given. If the sync succeeds, the reply is the sync result with
+`ok: true` plus `sessionId`, `recovered: true` and `warning`, and `durationMs` covers both calls.
+If the sync fails, the reply keeps the original failure fields and adds `sessionId`,
+`recovered: false` and `warning`, plus `sessionCreated: true` when the session id came from the
+new-session detection. Ambiguous new sessions, a browser mismatch, an unreadable snapshot or a
+failed second listing return the original failure unchanged and run no sync. With an explicit
+`sessionId` the bridge skips the session list and recovers on that session. The bridge never
+repeats `open` and never retries navigation.
 
 ### Session idle timeout and keepalive **[agent]**
 
@@ -254,4 +275,6 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `tab_not_owned` | The tab is not in the session's agent scope | agent (list tabs; use `tab borrow` for a user tab) |
 | `tab_check_failed` | The ownership preflight could not read the tab list | agent (inspect `tabs` and the daemon, then retry once) |
 | `session not registered or already stopped` | Session expired from idle time, was stopped, or its Agent Window closed | agent (inspect `session list` and daemon logs; start a new session or raise the host `--session-idle`) |
+| `about:blank` refused by `open` | `open` cannot bootstrap a session | agent (run `session start` with `browser` and `scope`, then `tab borrow`) |
+| `observation document identity changed or could not be verified; observe again` | `open` created the session but its observation failed | agent (read `sessionId`, `recovered` and `warning`; do not repeat `open` blindly) |
 | `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |
