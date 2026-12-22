@@ -189,6 +189,30 @@ accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` an
 Credential headers and secret URL parameters are redacted by BrowserSkill before retention; the
 bridge does not redact a second time and does not log child output.
 
+## Session idle timeout and keepalive **[agent]**
+
+The bsk daemon closes a session after five minutes idle by default, and reaping the session
+also closes its Agent Window. A later call on that id fails with `session not registered or
+already stopped`, and `session list json=1` no longer shows it. Both signs can mean the
+session expired from idle time, was stopped explicitly, or had its Agent Window closed.
+
+The bridge cannot change the host daemon flags (`--session-idle`, `BSK_SESSION_IDLE`), so
+treat the timeout as a host setting (see [HOST-SETUP.md](HOST-SETUP.md) section 2). bsk does
+not expose the remaining idle time, so plan the gap yourself.
+
+For a passive gap shorter than the timeout, refresh the session with an existing cheap read:
+
+```bash
+node bsk-client.mjs tabs sessionId=<id> json=1
+```
+
+bsk touches session activity on every tool call, so this call refreshes the idle deadline. It
+runs `tab list --session` and does not change the page, the context or the latest observation.
+Repeat it comfortably before the timeout expires. A gap longer than a short poll can cover
+needs a larger `--session-idle` configured on the host.
+
+After an idle expiry, start a new session and sign in again when the service requires it.
+
 ## 7. Report back **[agent]**
 
 Tell the user, in this shape:
@@ -229,4 +253,5 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `borrow_in_progress`, `borrow_conflict` | Another borrow is pending or the tab conflicts | agent (inspect tabs; do not repeat) |
 | `tab_not_owned` | The tab is not in the session's agent scope | agent (list tabs; use `tab borrow` for a user tab) |
 | `tab_check_failed` | The ownership preflight could not read the tab list | agent (inspect `tabs` and the daemon, then retry once) |
+| `session not registered or already stopped` | Session expired from idle time, was stopped, or its Agent Window closed | agent (inspect `session list` and daemon logs; start a new session or raise the host `--session-idle`) |
 | `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |
