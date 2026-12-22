@@ -38,6 +38,16 @@ Two walls stand between a caller and an arbitrary command:
    as a fixed flag with no value when the caller asks for append mode. No key, selector,
    observation or value reaches a shell.
 
+   The same rules cover `wheel`. It requires a session id and accepts an optional target as
+   a selector or a `@?e[0-9]+` reference, never both. `deltaX` and `deltaY` are finite
+   numbers bounded to an absolute value of 1,000,000, accepted as numbers or numeric strings
+   and passed through in their stripped text; booleans, non-finite values, empty strings and
+   out-of-range values are refused, and at least one axis must be nonzero. `modifiers` takes
+   only a comma-separated subset of `alt`, `ctrl`, `meta` and `shift` with no empty token.
+   The optional `timeoutMs` is an integer between 1 and 60000, sent as `--timeout <ms>ms`.
+   `wheel` accepts no output path and no shell. With `tabId`, the same ownership preflight
+   described below runs before the wheel command.
+
    `tab borrow` and `tab return` validate a positive 64-bit `tabId` and a session id before the
    child starts. Borrowing a user tab is a state-changing action and the browser extension still
    asks the user to confirm. The bridge never passes `--no-confirm`, never changes Automation

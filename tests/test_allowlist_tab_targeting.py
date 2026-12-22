@@ -105,6 +105,30 @@ TAB_CASES = (
         ["press", "Escape", "--session", "s1", "--tab-id", "9"],
     ),
     (
+        "wheel",
+        {"sessionId": "s1", "selector": "#grid", "deltaY": 600},
+        [
+            "wheel",
+            "--session",
+            "s1",
+            "--selector",
+            "#grid",
+            "--delta-y",
+            "600",
+        ],
+        [
+            "wheel",
+            "--session",
+            "s1",
+            "--tab-id",
+            "9",
+            "--selector",
+            "#grid",
+            "--delta-y",
+            "600",
+        ],
+    ),
+    (
         "read",
         {"sessionId": "s1", "selector": ".row"},
         ["read", "--session", "s1", "--selector", ".row"],
@@ -222,7 +246,7 @@ class TabTargetingAllowlistTest(unittest.TestCase):
     """Check tabId forwarding, validation and the targeted set."""
 
     def test_tab_targeted_commands_is_exactly_the_expected_set(self):
-        """Pin the 14 commands that forward --tab-id."""
+        """Pin the 15 commands that forward --tab-id."""
         expected = frozenset(
             {
                 "sync",
@@ -232,6 +256,7 @@ class TabTargetingAllowlistTest(unittest.TestCase):
                 "click",
                 "fill",
                 "press",
+                "wheel",
                 "read",
                 "extract discover",
                 "extract table",
@@ -243,7 +268,7 @@ class TabTargetingAllowlistTest(unittest.TestCase):
         )
         self.assertIsInstance(TAB_TARGETED_COMMANDS, frozenset)
         self.assertEqual(TAB_TARGETED_COMMANDS, expected)
-        self.assertEqual(len(TAB_TARGETED_COMMANDS), 14)
+        self.assertEqual(len(TAB_TARGETED_COMMANDS), 15)
 
     def test_each_targeted_command_forwards_a_numeric_tab_id(self):
         """Insert --tab-id after --session for each command."""
