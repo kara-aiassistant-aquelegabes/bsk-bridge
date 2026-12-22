@@ -139,7 +139,7 @@ session with `tabs sessionId=<id> json=1` and read each entry's `tab_id` and `sc
 tab the session owns has `scope: "agent"`; a user tab in a normal window has `scope: "user"`.
 
 Pass `tabId` together with `sessionId` to target one agent-owned task tab. The bridge accepts
-it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `read`,
+it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `wheel`, `read`,
 `extract discover`, `extract table`, `debug start`, `debug requests`, `debug request` and
 `debug stop`. The id is a positive 64-bit integer, numeric or as a decimal string. Without
 `sessionId` the call is refused. Omitting `tabId` keeps the default behaviour: the command
@@ -263,9 +263,10 @@ root or an iframe. Then loop:
    `press`. With `tabId`, the same task-tab ownership preflight as the other targeted
    commands runs before the wheel.
 3. Run `extract table` again with a bounded `maxRows` and merge the new rows, tracking the
-   highest row seen so a repeated window is not counted twice. Stop when
-   `coverage.dataset_complete` is no longer `incomplete`, when a step adds no new rows, or
-   when the cap is reached.
+   highest row seen so a repeated window is not counted twice. Stop when `rows_returned`
+   reaches `declared_rows` when present, when a step adds no new rows, or when the cap is
+   reached. `coverage.dataset_complete` only ever reports `unknown` or `incomplete`, so it
+   never becomes a complete value; verify completeness against the declared count.
 4. Report `rows_returned` against `declared_rows` and the warnings when the loop stops
    early. Do not present a partial grid as complete.
 
