@@ -108,6 +108,107 @@ class BasicAllowlistTest(unittest.TestCase):
         argv = build_argv("open", {"url": "u", "json": 1, "compact": 1})
         self.assertEqual(argv, ["open", "u", "--json", "--compact"])
 
+    def test_open_forwards_session_id_after_the_other_flags(self):
+        """Forward --session after the open flags and before JSON."""
+        argv = build_argv(
+            "open",
+            {
+                "url": "https://example.com",
+                "scope": "s1",
+                "noFocus": 1,
+                "incognito": 1,
+                "browser": "abc",
+                "sessionId": "sess-1",
+                "json": 1,
+                "compact": 1,
+            },
+        )
+        self.assertEqual(
+            argv,
+            [
+                "--scope",
+                "s1",
+                "open",
+                "https://example.com",
+                "--no-focus",
+                "--incognito",
+                "--browser",
+                "abc",
+                "--session",
+                "sess-1",
+                "--json",
+                "--compact",
+            ],
+        )
+
+    def test_open_without_session_id_keeps_the_argv_unchanged(self):
+        """Keep the open argv identical when no sessionId is given."""
+        argv = build_argv(
+            "open",
+            {"url": "https://example.com", "browser": "abc"},
+        )
+        self.assertEqual(
+            argv,
+            ["open", "https://example.com", "--browser", "abc"],
+        )
+
+    def test_open_refuses_about_blank(self):
+        """Refuse about:blank and point at session start for a borrow."""
+        for url in ("about:blank", "ABOUT:BLANK", "about:blank#section"):
+            with self.subTest(url=url):
+                with self.assertRaises(BadRequestError) as ctx:
+                    build_argv("open", {"url": url})
+                message = str(ctx.exception)
+                self.assertIn("session start", message)
+                self.assertIn("tab borrow", message)
+
+    def test_session_start_defaults_to_json_only(self):
+        """Keep the session start argv minimal without options."""
+        self.assertEqual(
+            build_argv("session start", {}),
+            ["session", "start", "--json"],
+        )
+
+    def test_session_start_forwards_browser_scope_incognito_and_no_focus(self):
+        """Forward the session start options in bsk order."""
+        argv = build_argv(
+            "session start",
+            {
+                "browser": "abc",
+                "scope": "s1",
+                "incognito": 1,
+                "noFocus": 1,
+            },
+        )
+        self.assertEqual(
+            argv,
+            [
+                "session",
+                "start",
+                "--browser",
+                "abc",
+                "--scope",
+                "s1",
+                "--incognito",
+                "--no-focus",
+                "--json",
+            ],
+        )
+
+    def test_session_start_omits_false_flags_and_refuses_flag_values(self):
+        """Omit false booleans and refuse flag-shaped options."""
+        argv = build_argv(
+            "session start",
+            {"incognito": 0, "noFocus": False, "scope": "s1"},
+        )
+        self.assertEqual(argv, ["session", "start", "--scope", "s1", "--json"])
+        for field in ("browser", "scope"):
+            with (
+                self.subTest(field=field),
+                self.assertRaises(BadRequestError),
+            ):
+                build_argv("session start", {field: "--flag"})
+
     def test_sync_can_ask_for_a_compact_delta(self):
         """Pass --json and --compact through sync."""
         argv = build_argv("sync", {"sessionId": "s1", "compact": 1})
