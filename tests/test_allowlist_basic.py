@@ -153,7 +153,7 @@ class BasicAllowlistTest(unittest.TestCase):
         )
 
     def test_open_refuses_about_blank(self):
-        """Refuse about:blank and point at session start for a borrow."""
+        """Refuse about:blank and point callers at session start."""
         for url in ("about:blank", "ABOUT:BLANK", "about:blank#section"):
             with self.subTest(url=url):
                 with self.assertRaises(BadRequestError) as ctx:
