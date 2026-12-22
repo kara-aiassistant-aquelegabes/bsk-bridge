@@ -22,9 +22,10 @@ run `bsk` directly, you do not need this.
 
 | Does | Does not |
 |---|---|
-| Exposes 33 allowlisted `bsk` commands over authenticated HTTP | Log in, store credentials or capture cookies |
+| Exposes 34 allowlisted `bsk` commands over authenticated HTTP | Log in, store credentials or capture cookies |
 | Returns exact field reads, extracted tables and captured requests | Perform write actions (post, comment, open an issue) |
 | Sends key presses and `--no-clear` fills on request | Bypass Chrome's or the page's own input rules |
+| Scrolls a page or virtualized grid with wheel deltas on request | Make a non-focusable grid react to a key press |
 | Retrieves suspended operations and resolves native dialogs on request | Decide a dialog automatically |
 | Borrows and returns a user tab on explicit request | Bypass the browser's confirmation prompt |
 | Targets an owned task tab by `tabId` after a page opens another tab | Target a user tab or another session's tab without a borrow |

@@ -139,7 +139,7 @@ session with `tabs sessionId=<id> json=1` and read each entry's `tab_id` and `sc
 tab the session owns has `scope: "agent"`; a user tab in a normal window has `scope: "user"`.
 
 Pass `tabId` together with `sessionId` to target one agent-owned task tab. The bridge accepts
-it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `read`,
+it on `sync`, `observe`, `navigate`, `screenshot`, `click`, `fill`, `press`, `wheel`, `read`,
 `extract discover`, `extract table`, `debug start`, `debug requests`, `debug request` and
 `debug stop`. The id is a positive 64-bit integer, numeric or as a decimal string. Without
 `sessionId` the call is refused. Omitting `tabId` keeps the default behaviour: the command
@@ -166,6 +166,12 @@ only through `tab borrow`.
 A user tab lives in a normal browser window. List the tabs visible to the session with
 `tabs sessionId=<id> json=1` and pick an entry whose `scope` is `user`; never guess a `tab_id`.
 
+When no session exists yet, create one for the borrow with
+`session start browser=<instance-id> scope=<scope>`; it also accepts `incognito=1` and `noFocus=1`
+and always returns the JSON reply with the new session id. `open` refuses `about:blank` (any case,
+including a fragment) and points back at `session start` and `tab borrow`, because `about:blank`
+does not produce a usable session.
+
 `tab borrow tabId=<id> sessionId=<id>` moves that tab into the session's Agent Window and selects
 it. The browser extension asks the user to confirm; the wait defaults to 60 seconds and
 `timeoutMs` changes it within 1 to 90000. The reply is JSON with the tab and window ids. Run
@@ -188,6 +194,85 @@ case-sensitive substring, not a regex), `fields`, `limit`, `budget` and `since`.
 accepts `part=metadata|request|response|headers|timing`, `maxChars`, `offset` and `pointer`.
 Credential headers and secret URL parameters are redacted by BrowserSkill before retention; the
 bridge does not redact a second time and does not log child output.
+
+### Open recovery **[agent]**
+
+`open` accepts `sessionId=<id>` and forwards `--session <id>` after its other flags. When an `open`
+without `sessionId` fails with `observation document identity changed or could not be verified;
+observe again`, the bridge snapshots `session list` before the call, looks for exactly one new
+session afterwards and runs one `cooperate sync` on it. A candidate must match the requested
+`browser` instance when one is given. If the sync succeeds, the reply is the sync result with
+`ok: true` plus `sessionId`, `recovered: true` and `warning`, and `durationMs` covers both calls.
+If the sync fails, the reply keeps the original failure fields and adds `sessionId`,
+`recovered: false` and `warning`, plus `sessionCreated: true` when the session id came from the
+new-session detection. Ambiguous new sessions, a browser mismatch, an unreadable snapshot or a
+failed second listing return the original failure unchanged and run no sync. With an explicit
+`sessionId` the bridge skips the session list and recovers on that session. The bridge never
+repeats `open` and never retries navigation.
+
+### Session idle timeout and keepalive **[agent]**
+
+The bsk daemon closes a session after five minutes idle by default, and reaping the session
+also closes its Agent Window. A later call on that id fails with `session not registered or
+already stopped`, and `session list json=1` no longer shows it. Both signs can mean the
+session expired from idle time, was stopped explicitly, or had its Agent Window closed.
+
+The bridge cannot change the host daemon flags (`--session-idle`, `BSK_SESSION_IDLE`), so
+treat the timeout as a host setting (see [HOST-SETUP.md](HOST-SETUP.md) section 2). bsk does
+not expose the remaining idle time, so plan the gap yourself.
+
+For a passive gap shorter than the timeout, refresh the session with an existing cheap read:
+
+```bash
+node bsk-client.mjs tabs sessionId=<id> json=1
+```
+
+bsk touches session activity on every tool call, so this call refreshes the idle deadline. It
+runs `tab list --session` and does not change the page, the context or the latest observation.
+Repeat it comfortably before the timeout expires. A gap longer than a short poll can cover
+needs a larger `--session-idle` configured on the host.
+
+After an idle expiry, start a new session and sign in again when the service requires it.
+
+### Tables and virtualized grids **[agent]**
+
+`extract table` reads only the rows loaded in the DOM at that moment. A virtualized grid
+keeps a window of rows in the DOM and replaces them as it scrolls, so one call can return
+fewer rows than the dataset has. Read the coverage block before trusting the result:
+`coverage.dataset_complete` is the completeness field and reports `unknown` or
+`incomplete`; `coverage.truncated` is true only when a collection budget stopped the read,
+so `truncated: false` does not mean the table is complete. Compare `rows_returned` with
+`declared_rows` and read the `warnings` list, such as `partial_dom_dataset`.
+
+When the dataset is incomplete, check what the page actually renders before scrolling:
+`extract discover` lists the document tree and is the way to find a table inside a shadow
+root or an iframe. Then loop:
+
+1. Run `sync` or `observe` on the session and note the `contextId` from the reply.
+2. Run `wheel` in bounded steps against the grid container selector, or use `ref` from the
+   latest observation instead of `selector`:
+
+   ```bash
+   node bsk-client.mjs wheel sessionId=<id> selector='[role="grid"]' deltaY=600 contextId=<ctx>
+   ```
+
+   `wheel` requires `sessionId`. `deltaX` and `deltaY` are finite numbers with an absolute
+   value up to 1,000,000 and at least one axis must be nonzero. `modifiers` accepts a
+   comma-separated subset of `alt,ctrl,meta,shift`, and `timeoutMs` is 1 to 60000. An
+   untargeted wheel needs `observation` from the latest `sync` reply, like an untargeted
+   `press`. With `tabId`, the same task-tab ownership preflight as the other targeted
+   commands runs before the wheel.
+3. Run `extract table` again with a bounded `maxRows` and merge the new rows, tracking the
+   highest row seen so a repeated window is not counted twice. Stop when `rows_returned`
+   reaches `declared_rows` when present, when a step adds no new rows, or when the cap is
+   reached. `coverage.dataset_complete` only ever reports `unknown` or `incomplete`, so it
+   never becomes a complete value; verify completeness against the declared count.
+4. Report `rows_returned` against `declared_rows` and the warnings when the loop stops
+   early. Do not present a partial grid as complete.
+
+`press key=End` is not a substitute for the wheel: a grid container is usually not focusable
+and `press` on it fails with `cdp_failed: Element is not focusable`. Target a focusable
+child or use `wheel` on the container.
 
 ## 7. Report back **[agent]**
 
@@ -229,4 +314,7 @@ Hand this over verbatim; an agent that claims otherwise is lying to you.
 | `borrow_in_progress`, `borrow_conflict` | Another borrow is pending or the tab conflicts | agent (inspect tabs; do not repeat) |
 | `tab_not_owned` | The tab is not in the session's agent scope | agent (list tabs; use `tab borrow` for a user tab) |
 | `tab_check_failed` | The ownership preflight could not read the tab list | agent (inspect `tabs` and the daemon, then retry once) |
+| `session not registered or already stopped` | Session expired from idle time, was stopped, or its Agent Window closed | agent (inspect `session list` and daemon logs; start a new session or raise the host `--session-idle`) |
+| `about:blank` refused by `open` | `open` cannot bootstrap a session | agent (run `session start` with `browser` and `scope`, then `tab borrow`) |
+| `observation document identity changed or could not be verified; observe again` | `open` created the session but its observation failed | agent (read `sessionId`, `recovered` and `warning`; do not repeat `open` blindly) |
 | `unknown command` from the bridge | The host proxy predates the command | host (upgrade and reinstall) |

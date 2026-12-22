@@ -41,6 +41,7 @@ export const ALLOWED_COMMANDS = Object.freeze([
   "click",
   "fill",
   "press",
+  "wheel",
   "read",
   "extract discover",
   "extract table",

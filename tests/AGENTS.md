@@ -66,14 +66,20 @@
 | `BasicAllowlistTest.test_fill_requires_a_value_even_when_empty` | 88-98 | `self` | Require the value key but accept an empty string. |
 | `BasicAllowlistTest.test_no_command_accepts_a_shell_metacharacter_as_a_command` | 100-104 | `self` | Refuse a command name that carries shell punctuation. |
 | `BasicAllowlistTest.test_open_can_ask_for_the_json_envelope` | 106-109 | `self` | Pass --json and --compact through open. |
-| `BasicAllowlistTest.test_sync_can_ask_for_a_compact_delta` | 111-117 | `self` | Pass --json and --compact through sync. |
-| `BasicAllowlistTest.test_read_builds_the_expected_argv` | 119-140 | `self` | Forward structured fields as compact JSON. |
-| `BasicAllowlistTest.test_read_accepts_fields_as_json_text` | 142-152 | `self` | Accept fields already encoded as JSON text. |
-| `BasicAllowlistTest.test_read_refuses_malformed_fields_json` | 154-157 | `self` | Reject malformed fields JSON before child startup. |
-| `BasicAllowlistTest.test_read_refuses_a_selector_and_a_ref_together` | 159-165 | `self` | Refuse read when both selector and ref are given. |
-| `BasicAllowlistTest.test_read_requires_a_session` | 167-170 | `self` | Require a session for read. |
-| `BasicAllowlistTest.test_a_value_that_looks_like_a_flag_is_refused` | 172-184 | `self` | Refuse flag-shaped values in positional-looking fields. |
-| `BasicAllowlistTest.test_a_session_id_must_not_look_like_a_flag` | 186-190 | `self` | Refuse a session id outside the strict pattern. |
+| `BasicAllowlistTest.test_open_forwards_session_id_after_the_other_flags` | 111-142 | `self` | Forward --session after the open flags and before JSON. |
+| `BasicAllowlistTest.test_open_without_session_id_keeps_the_argv_unchanged` | 144-153 | `self` | Keep the open argv identical when no sessionId is given. |
+| `BasicAllowlistTest.test_open_refuses_about_blank` | 155-163 | `self` | Refuse about:blank and point callers at session start. |
+| `BasicAllowlistTest.test_session_start_defaults_to_json_only` | 165-170 | `self` | Keep the session start argv minimal without options. |
+| `BasicAllowlistTest.test_session_start_forwards_browser_scope_incognito_and_no_focus` | 172-196 | `self` | Forward the session start options in bsk order. |
+| `BasicAllowlistTest.test_session_start_omits_false_flags_and_refuses_flag_values` | 198-210 | `self` | Omit false booleans and refuse flag-shaped options. |
+| `BasicAllowlistTest.test_sync_can_ask_for_a_compact_delta` | 212-218 | `self` | Pass --json and --compact through sync. |
+| `BasicAllowlistTest.test_read_builds_the_expected_argv` | 220-241 | `self` | Forward structured fields as compact JSON. |
+| `BasicAllowlistTest.test_read_accepts_fields_as_json_text` | 243-253 | `self` | Accept fields already encoded as JSON text. |
+| `BasicAllowlistTest.test_read_refuses_malformed_fields_json` | 255-258 | `self` | Reject malformed fields JSON before child startup. |
+| `BasicAllowlistTest.test_read_refuses_a_selector_and_a_ref_together` | 260-266 | `self` | Refuse read when both selector and ref are given. |
+| `BasicAllowlistTest.test_read_requires_a_session` | 268-271 | `self` | Require a session for read. |
+| `BasicAllowlistTest.test_a_value_that_looks_like_a_flag_is_refused` | 273-285 | `self` | Refuse flag-shaped values in positional-looking fields. |
+| `BasicAllowlistTest.test_a_session_id_must_not_look_like_a_flag` | 287-291 | `self` | Refuse a session id outside the strict pattern. |
 
 ### `test_allowlist_extract_debug.py`
 
@@ -132,14 +138,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `TabTargetingAllowlistTest.test_tab_targeted_commands_is_exactly_the_expected_set` | 224-246 | `self` | Pin the 14 commands that forward --tab-id. |
-| `TabTargetingAllowlistTest.test_each_targeted_command_forwards_a_numeric_tab_id` | 248-253 | `self` | Insert --tab-id after --session for each command. |
-| `TabTargetingAllowlistTest.test_each_targeted_command_accepts_a_string_tab_id` | 255-260 | `self` | Accept a numeric string tabId and pass the same argv. |
-| `TabTargetingAllowlistTest.test_each_targeted_command_is_unchanged_without_a_tab_id` | 262-270 | `self` | Keep the argv identical without a tabId. |
-| `TabTargetingAllowlistTest.test_tab_id_validation_rejects_bad_values` | 272-280 | `self` | Refuse a tabId that is not a positive 64-bit integer. |
-| `TabTargetingAllowlistTest.test_tab_id_requires_a_session` | 282-292 | `self` | Refuse tabId without a sessionId on every command. |
-| `TabTargetingAllowlistTest.test_commands_without_tab_targeting_ignore_tab_id` | 294-328 | `self` | Never forward --tab-id for commands outside the set. |
-| `TabTargetingAllowlistTest.test_validation_helpers_handle_absent_and_present_tab_ids` | 330-344 | `self` | Treat missing or empty tabId as absent in the helpers. |
+| `TabTargetingAllowlistTest.test_tab_targeted_commands_is_exactly_the_expected_set` | 248-271 | `self` | Pin the 15 commands that forward --tab-id. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_forwards_a_numeric_tab_id` | 273-278 | `self` | Insert --tab-id after --session for each command. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_accepts_a_string_tab_id` | 280-285 | `self` | Accept a numeric string tabId and pass the same argv. |
+| `TabTargetingAllowlistTest.test_each_targeted_command_is_unchanged_without_a_tab_id` | 287-295 | `self` | Keep the argv identical without a tabId. |
+| `TabTargetingAllowlistTest.test_tab_id_validation_rejects_bad_values` | 297-305 | `self` | Refuse a tabId that is not a positive 64-bit integer. |
+| `TabTargetingAllowlistTest.test_tab_id_requires_a_session` | 307-317 | `self` | Refuse tabId without a sessionId on every command. |
+| `TabTargetingAllowlistTest.test_commands_without_tab_targeting_ignore_tab_id` | 319-353 | `self` | Never forward --tab-id for commands outside the set. |
+| `TabTargetingAllowlistTest.test_validation_helpers_handle_absent_and_present_tab_ids` | 355-369 | `self` | Treat missing or empty tabId as absent in the helpers. |
 
 ### `test_allowlist_tabs.py`
 
@@ -152,6 +158,48 @@
 | `TabAllowlistTest.test_tab_commands_ignore_confirmation_bypass_fields` | 92-109 | `self` | Never forward a confirmation bypass to bsk. |
 | `TabAllowlistTest.test_tab_return_builds_the_expected_argv` | 111-140 | `self` | Build tab return with a JSON reply. |
 | `TabAllowlistTest.test_tab_return_validates_ids` | 142-151 | `self` | Refuse an invalid tab id or a missing session. |
+
+### `test_allowlist_wheel_proxy.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `client_commands` | 20-26 | none | Read the command names from the client allowlist. |
+| `WheelClientAllowlistTest.test_wheel_is_in_the_proxy_allowlist` | 32-34 | `self` | Expose wheel in the Python command registry. |
+| `WheelClientAllowlistTest.test_wheel_is_in_the_client_allowlist` | 36-38 | `self` | Expose wheel in the calling-side allowlist. |
+| `WheelClientAllowlistTest.test_client_and_proxy_allowlists_are_equal` | 40-45 | `self` | Keep the client list equal to the proxy registry. |
+| `WheelTabPreflightTest.test_wheel_with_a_tab_id_runs_the_ownership_preflight` | 51-84 | `self` | Run the ownership check first, then the wheel command. |
+| `WheelTabPreflightTest.test_a_user_tab_wheel_is_refused_and_never_runs` | 86-116 | `self` | Return 403 tab_not_owned for a user tab. |
+
+### `test_allowlist_wheel_validation.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `WheelValidationTest.test_wheel_requires_a_session` | 12-21 | `self` | Refuse wheel without a valid sessionId. |
+| `WheelValidationTest.test_wheel_refuses_an_invalid_ref_or_both_targets` | 23-34 | `self` | Refuse a malformed ref or both targets together. |
+| `WheelValidationTest.test_wheel_rejects_bad_deltas` | 36-69 | `self` | Refuse booleans, non-finite values, empties and text. |
+| `WheelValidationTest.test_wheel_rejects_out_of_range_deltas` | 71-100 | `self` | Refuse a delta outside the absolute bound and accept it. |
+| `WheelValidationTest.test_wheel_requires_a_nonzero_delta` | 102-119 | `self` | Refuse both deltas missing or zero and name both fields. |
+| `WheelValidationTest.test_wheel_rejects_bad_modifiers` | 121-144 | `self` | Refuse unknown and empty modifier tokens. |
+| `WheelValidationTest.test_wheel_rejects_timeouts_outside_the_bounds` | 146-160 | `self` | Accept only timeoutMs inside 1..60000. |
+| `WheelValidationTest.test_wheel_rejects_flag_shaped_options_and_bad_expect` | 162-178 | `self` | Refuse flag-shaped options and malformed JSON. |
+| `BoundedNumberTest.test_bounded_number_accepts_numbers_and_numeric_strings` | 184-200 | `self` | Parse ints, floats and numeric strings within the bounds. |
+| `BoundedNumberTest.test_bounded_number_rejects_bad_values` | 202-229 | `self` | Refuse booleans, empties and non-finite values. |
+| `BoundedNumberTest.test_bounded_number_checks_bounds_inclusively` | 231-247 | `self` | Accept the bounds themselves and refuse values past them. |
+
+### `test_allowlist_wheel.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `WheelAllowlistTest.test_wheel_with_a_selector_builds_the_expected_argv` | 11-31 | `self` | Target the grid container with a CSS selector. |
+| `WheelAllowlistTest.test_wheel_with_a_reference_builds_the_expected_argv` | 33-56 | `self` | Target the grid container with a VOM reference. |
+| `WheelAllowlistTest.test_wheel_without_a_target_builds_the_expected_argv` | 58-81 | `self` | Allow an untargeted wheel on the page. |
+| `WheelAllowlistTest.test_wheel_accepts_both_axes_and_preserves_text` | 83-118 | `self` | Pass both axes in their stripped numeric text. |
+| `WheelAllowlistTest.test_wheel_omits_a_zero_axis` | 120-135 | `self` | Omit a zero axis without refusing the call. |
+| `WheelAllowlistTest.test_wheel_forwards_modifiers` | 137-187 | `self` | Lowercase and join the comma-separated modifiers. |
+| `WheelAllowlistTest.test_wheel_forwards_timeout` | 189-219 | `self` | Send the timeout in milliseconds. |
+| `WheelAllowlistTest.test_wheel_forwards_observation_context_expect_and_json` | 221-251 | `self` | Forward the action options and the JSON envelope. |
+| `WheelAllowlistTest.test_wheel_keeps_the_exact_option_order` | 253-300 | `self` | Emit every option in the documented order. |
+| `WheelAllowlistTest.test_wheel_forwards_tab_id_after_the_session` | 302-328 | `self` | Pass --tab-id after --session before the target. |
 
 ### `test_auth_timing.py`
 
@@ -231,6 +279,27 @@
 | `LeakGuardTest.test_each_probe_is_flagged_by_the_matching_rule` | 31-44 | `self` | Flag every probe with the rule it names. |
 | `LeakGuardTest.test_documented_placeholders_are_not_flagged` | 46-64 | `self` | Do not flag documented loopback and wildcard placeholders. |
 | `LeakGuardTest.test_the_allowed_list_covers_the_documented_addresses` | 66-69 | `self` | Keep the documented placeholder addresses allowed. |
+
+### `test_open_recovery_failures.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `OpenRecoveryFailuresTest.test_ambiguous_or_mismatched_candidates_fail_closed` | 21-86 | `self` | Return the original failure without sync on ambiguity. |
+| `OpenRecoveryFailuresTest.test_unusable_session_listings_skip_recovery` | 88-147 | `self` | Keep the original failure when a listing is unusable. |
+| `OpenRecoveryFailuresTest.test_non_marker_failure_does_not_recover` | 149-189 | `self` | Never recover when the failure has no marker. |
+
+### `test_open_recovery.py`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `session_table` | 18-20 | `*entries` | Encode session entries as the JSON session list bsk prints. |
+| `open_failure` | 23-34 | `data=MARKER` | Encode the structured open error bsk prints for the marker. |
+| `make_recovery_fake` | 37-97 | `work, before, after, *, open_exit=1, open_stdout='', open_stderr='', open_sleep=0, after_exit=0, sync_exit=0, sync_stdout='', sync_stderr='', sync_sleep=0` | Build a fake bsk that scripts session lists, open and sync. |
+| `OpenRecoveryTest.test_recovered_open_returns_the_sync_reply_with_session_fields` | 103-164 | `self` | Detect the new session and recover it with one sync. |
+| `OpenRecoveryTest.test_failed_recovery_enriches_the_original_open_failure` | 166-214 | `self` | Enrich the original failure when the recovery sync fails. |
+| `OpenRecoveryTest.test_explicit_session_id_recovers_without_a_session_lookup` | 216-249 | `self` | Use the explicit sessionId without listing sessions. |
+| `OpenRecoveryTest.test_explicit_session_id_failure_has_no_session_created_flag` | 251-282 | `self` | Mark only a detected new session as created. |
+| `OpenRecoveryTest.test_successful_open_is_returned_unchanged` | 284-314 | `self` | Return an ok open reply without recovery. |
 
 ### `test_proxy.py`
 
