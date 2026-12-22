@@ -56,6 +56,30 @@ The bridge always runs its clients with `BSK_AUTO_START=0`. It never tries to sp
 is not allowed to detach, and when the daemon is down it answers with a hint saying exactly
 this.
 
+### Session and daemon idle time **[human only]**
+
+The daemon closes an idle session after `5m` by default, and reaping a session also closes
+its Agent Window. The next call for that session then fails with `session not registered or
+already stopped`. Two flags control this, each with an environment variable:
+
+| Flag | Variable | Default | Meaning |
+|---|---|---|---|
+| `--session-idle <DURATION>` | `BSK_SESSION_IDLE` | `5m` | Idle time before the daemon closes a session |
+| `--daemon-idle <DURATION>` | `BSK_DAEMON_IDLE` | `10m` | Idle time before the daemon exits; `never` keeps it running |
+
+A supervised local daemon should run with `--daemon-idle never`, and a workflow that waits
+longer than five minutes between browser calls needs a larger `--session-idle`:
+
+```powershell
+bsk daemon start --session-idle 30m --daemon-idle never
+```
+
+The values apply when the daemon starts. Changing either on a running daemon needs
+`bsk daemon restart`, or stopping and restarting the foreground terminal that runs it.
+
+The bridge does not spawn or configure the daemon, so this is a host setting. It cannot read
+the remaining idle time or change the timeout on its own.
+
 ## 3. Choose the listen address **[host, human only]**
 
 `BSK_PROXY_BIND` decides who can reach the bridge, and it is the most important security

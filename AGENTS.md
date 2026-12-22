@@ -43,3 +43,10 @@
 | `failure` | 143-165 | `reply` | Normalise a failed reply into the fields a caller decides on. |
 | `health` | 168-171 | none | GET /health: reachability without spending a bsk call. |
 <!-- agents-index:end -->
+
+<!-- folder-indexes:begin -->
+## Folder indexes
+
+- [bsk_bridge/AGENTS.md](bsk_bridge/AGENTS.md)
+- [tests/AGENTS.md](tests/AGENTS.md)
+<!-- folder-indexes:end -->
